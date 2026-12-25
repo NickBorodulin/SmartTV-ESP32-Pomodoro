@@ -1,5 +1,5 @@
 /*
- * Pomodoro v0.10.0
+ * Pomodoro v0.11.0
  *
  * ESP32 firmware for the GeekMagic SmallTV Pro.
  *   - CLOCK mode: station-only Wi-Fi, NTP clock on the 240x240 ST7789;

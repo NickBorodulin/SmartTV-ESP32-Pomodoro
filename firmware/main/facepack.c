@@ -45,16 +45,12 @@ static const char *TAG = "facepack";
 #define FP_DATA_PREFIX_MAX 24
 #define FP_DATA_BODY_MAX 8192
 #define FP_DATA_TOKENS 512
-#define FP_LHM_MAX_TEMPS 16
-#define FP_LHM_NAME_MAX 64
-#define FP_LHM_VALUE_MAX 24
-#define FP_LHM_ID_MAX 64
-#define FP_LHM_STACK 16
-
-enum {
-    FP_DATA_FORMAT_RAW = 0,
-    FP_DATA_FORMAT_LHM_TEMPS = 1,
-};
+#define FP_SELECT_MAX_MATCH 2
+#define FP_SELECT_MAX_FIELDS 4
+#define FP_SELECT_KEY_MAX 24
+#define FP_SELECT_VALUE_MAX 48
+#define FP_SELECT_INTO_MAX 24
+#define FP_SELECT_STACK 16
 
 enum {
     FP_KIND_UNSET = 255,
@@ -104,6 +100,18 @@ typedef struct {
     uint8_t px[FP_SPRITE_DIM * FP_SPRITE_DIM];
 } fp_sprite_t;
 
+/* Optional generic projection for large JSON trees.  The stream parser
+ * walks every object recursively, matches objects by scalar string fields
+ * and emits matching objects as a compact array understood by {json.*}. */
+typedef struct {
+    uint8_t n_match, n_fields;
+    char match_key[FP_SELECT_MAX_MATCH][FP_SELECT_KEY_MAX];
+    char match_val[FP_SELECT_MAX_MATCH][FP_SELECT_VALUE_MAX];
+    char field_src[FP_SELECT_MAX_FIELDS][FP_SELECT_KEY_MAX];
+    char field_dst[FP_SELECT_MAX_FIELDS][FP_SELECT_KEY_MAX];
+    char into[FP_SELECT_INTO_MAX];
+} fp_select_t;
+
 typedef struct {
     char id[FACEPACK_MAX_ID];
     char name[40];
@@ -114,7 +122,7 @@ typedef struct {
     char data_header[FP_DATA_HEADER_MAX];
     char data_prefix[FP_DATA_PREFIX_MAX];
     uint16_t data_refresh_s;
-    uint8_t data_format;
+    fp_select_t select;
     uint8_t kind;
     uint8_t n_layers, n_sprites;
     fp_layer_t layers[FP_MAX_LAYERS];
@@ -132,7 +140,7 @@ typedef struct {
     char header[FP_DATA_HEADER_MAX];
     char prefix[FP_DATA_PREFIX_MAX];
     uint16_t refresh_s;
-    uint8_t format;
+    fp_select_t select;
 } fp_data_src_t;
 
 static SemaphoreHandle_t s_data_lock;
@@ -526,12 +534,72 @@ static bool parse_layer(const char *js, const jsmntok_t *t, int obj, fp_layer_t 
     return true;
 }
 
+static bool parse_select(const char *js, const jsmntok_t *t, int v,
+                         fp_select_t *out, char *err, size_t errcap)
+{
+    if (t[v].type != JSMN_OBJECT) {
+        seterr(err, errcap, "data.select must be an object");
+        return false;
+    }
+    int into = obj_get(js, t, v, "into");
+    if (into >= 0 && !tok_copy(js, &t[into], out->into, sizeof(out->into))) {
+        seterr(err, errcap, "data.select.into is too long");
+        return false;
+    }
+    int match = obj_get(js, t, v, "match");
+    if (match >= 0) {
+        if (t[match].type != JSMN_OBJECT) {
+            seterr(err, errcap, "data.select.match must be an object");
+            return false;
+        }
+        int i = match + 1;
+        for (int k = 0; k < t[match].size; ++k) {
+            if (out->n_match >= FP_SELECT_MAX_MATCH) {
+                seterr(err, errcap, "too many data.select.match keys (max 2)");
+                return false;
+            }
+            if (!tok_copy(js, &t[i], out->match_key[out->n_match], sizeof(out->match_key[0])) ||
+                !tok_copy(js, &t[i + 1], out->match_val[out->n_match], sizeof(out->match_val[0]))) {
+                seterr(err, errcap, "data.select.match key/value is too long");
+                return false;
+            }
+            out->n_match++;
+            i = skip_value(t, i + 1);
+        }
+    }
+    int fields = obj_get(js, t, v, "fields");
+    if (fields < 0 || t[fields].type != JSMN_OBJECT) {
+        seterr(err, errcap, "data.select.fields must be an object");
+        return false;
+    }
+    int i = fields + 1;
+    for (int k = 0; k < t[fields].size; ++k) {
+        if (out->n_fields >= FP_SELECT_MAX_FIELDS) {
+            seterr(err, errcap, "too many data.select.fields (max 4)");
+            return false;
+        }
+        if (!tok_copy(js, &t[i], out->field_dst[out->n_fields], sizeof(out->field_dst[0])) ||
+            !tok_copy(js, &t[i + 1], out->field_src[out->n_fields], sizeof(out->field_src[0]))) {
+            seterr(err, errcap, "data.select field mapping is too long");
+            return false;
+        }
+        out->n_fields++;
+        i = skip_value(t, i + 1);
+    }
+    if (out->n_fields == 0) {
+        seterr(err, errcap, "data.select.fields is empty");
+        return false;
+    }
+    return true;
+}
+
 static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, size_t errcap)
 {
     memset(out, 0, sizeof(*out));
     out->bg = FP_BG;
     out->kind = FP_KIND_UNSET;
     out->data_refresh_s = 300;
+    snprintf(out->select.into, sizeof(out->select.into), "%s", "items");
     snprintf(out->data_header, sizeof(out->data_header), "%s", "Authorization");
     snprintf(out->data_prefix, sizeof(out->data_prefix), "%s", "Bearer ");
     if (err && errcap) err[0] = '\0';
@@ -614,20 +682,8 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
                 seterr(err, errcap, "data.token_prefix is too long");
                 break;
             }
-            u = obj_get(js, t, v, "format");
-            if (u >= 0) {
-                char fmt[24];
-                if (!tok_copy(js, &t[u], fmt, sizeof(fmt))) {
-                    seterr(err, errcap, "data.format is too long");
-                    break;
-                }
-                if (fmt[0] == '\0' || strcmp(fmt, "raw") == 0) out->data_format = FP_DATA_FORMAT_RAW;
-                else if (strcmp(fmt, "lhm-temps") == 0) out->data_format = FP_DATA_FORMAT_LHM_TEMPS;
-                else {
-                    seterr(err, errcap, "data.format must be raw or lhm-temps");
-                    break;
-                }
-            }
+            u = obj_get(js, t, v, "select");
+            if (u >= 0 && !parse_select(js, t, u, &out->select, err, errcap)) break;
             u = obj_get(js, t, v, "refresh");
             int rv = 0;
             if (u >= 0 && tok_int(js, &t[u], &rv)) {
@@ -916,7 +972,7 @@ static bool fp_data_source_matches(const fp_data_src_t *a, const fp_data_src_t *
            strcmp(a->header, b->header) == 0 &&
            strcmp(a->prefix, b->prefix) == 0 &&
            a->refresh_s == b->refresh_s &&
-           a->format == b->format;
+           memcmp(&a->select, &b->select, sizeof(a->select)) == 0;
 }
 
 static void fp_data_update_source(void)
@@ -930,7 +986,7 @@ static void fp_data_update_source(void)
         snprintf(ns.header, sizeof(ns.header), "%s", s_active.data_header);
         snprintf(ns.prefix, sizeof(ns.prefix), "%s", s_active.data_prefix);
         ns.refresh_s = s_active.data_refresh_s ? s_active.data_refresh_s : 300;
-        ns.format = s_active.data_format;
+        ns.select = s_active.select;
     }
     bool changed = false;
     xSemaphoreTake(s_data_lock, portMAX_DELAY);
@@ -1002,43 +1058,44 @@ static bool fp_data_http_get(const fp_data_src_t *src, char **out, int *out_len)
     return true;
 }
 
-/* ---- LibreHardwareMonitor /data.json streaming extraction ------------
- * The full LHM tree is ~70 KB and ~6500 jsmn tokens, which does not fit in
- * the ESP32 heap next to the UI.  Only Temperature sensor objects are needed:
- * scan the HTTP response as a token stream, keep the direct Text/Value/
- * SensorId fields of each such object and emit a small {"temps":[...]} JSON
- * that the normal facepack data lookup already understands. */
-typedef struct {
-    char name[FP_LHM_NAME_MAX];
-    char value[FP_LHM_VALUE_MAX];
-    char id[FP_LHM_ID_MAX];
-} fp_lhm_temp_t;
-
+/* ---- Large JSON streaming projection -----------------------------------
+ * A full LHM tree is ~73 KB and ~6500 jsmn tokens, too much for the ESP32
+ * heap next to the UI.  `data.select` is a generic, package-defined query
+ * instead of a format-specific parser: walk every object recursively, match
+ * it by up to two direct string fields, and copy up to four matched fields
+ * into a compact array.  Example for LHM:
+ *   "select": {"match":{"Type":"Temperature"},
+ *              "fields":{"name":"Text","value":"Value","id":"SensorId"},
+ *              "into":"temps"}
+ * The result is {"temps":[{"name":"...","value":"...","id":"..."},...]},
+ * which all existing {json.path} and table layers already understand. */
 typedef struct {
     uint8_t type;       /* 1 = object, 2 = array */
     uint8_t expect_key;
-    uint8_t is_temp;
-    char key[24];
-    char text[FP_LHM_NAME_MAX];
-    char value[FP_LHM_VALUE_MAX];
-    char sid[FP_LHM_ID_MAX];
-} fp_lhm_frame_t;
+    char key[FP_SELECT_KEY_MAX];
+    uint8_t match_mask;
+    uint8_t field_mask;
+    char match_val[FP_SELECT_MAX_MATCH][FP_SELECT_VALUE_MAX];
+    char field_val[FP_SELECT_MAX_FIELDS][FP_SELECT_VALUE_MAX];
+} fp_sel_frame_t;
 
 typedef struct {
-    fp_lhm_frame_t st[FP_LHM_STACK];
+    const fp_select_t *cfg;
+    char *out;
+    size_t cap;
+    int pos;
+    int matched;
+    bool first;
+    fp_sel_frame_t st[FP_SELECT_STACK];
     int sp;
     char str[192];
     int slen;
-    bool in_str;
-    bool is_key;
-    bool esc;
+    bool in_str, is_key, esc;
     int uni_left;
     uint32_t uni_val;
-    int nt;
-    fp_lhm_temp_t temps[FP_LHM_MAX_TEMPS];
-} fp_lhm_parser_t;
+} fp_sel_parser_t;
 
-static int lhm_hex(char c)
+static int sel_hex(char c)
 {
     if (c >= '0' && c <= '9') return c - '0';
     if (c >= 'a' && c <= 'f') return c - 'a' + 10;
@@ -1046,25 +1103,25 @@ static int lhm_hex(char c)
     return -1;
 }
 
-static void lhm_add_char(fp_lhm_parser_t *p, char c)
+static void sel_add_char(fp_sel_parser_t *p, char c)
 {
     if (p->slen < (int)sizeof(p->str) - 1) p->str[p->slen++] = c;
 }
 
-static void lhm_add_cp(fp_lhm_parser_t *p, uint32_t cp)
+static void sel_add_cp(fp_sel_parser_t *p, uint32_t cp)
 {
-    if (cp < 0x80) lhm_add_char(p, (char)cp);
+    if (cp < 0x80) sel_add_char(p, (char)cp);
     else if (cp < 0x800) {
-        lhm_add_char(p, (char)(0xC0 | (cp >> 6)));
-        lhm_add_char(p, (char)(0x80 | (cp & 0x3F)));
+        sel_add_char(p, (char)(0xC0 | (cp >> 6)));
+        sel_add_char(p, (char)(0x80 | (cp & 0x3F)));
     } else {
-        lhm_add_char(p, (char)(0xE0 | (cp >> 12)));
-        lhm_add_char(p, (char)(0x80 | ((cp >> 6) & 0x3F)));
-        lhm_add_char(p, (char)(0x80 | (cp & 0x3F)));
+        sel_add_char(p, (char)(0xE0 | (cp >> 12)));
+        sel_add_char(p, (char)(0x80 | ((cp >> 6) & 0x3F)));
+        sel_add_char(p, (char)(0x80 | (cp & 0x3F)));
     }
 }
 
-static void lhm_copy(char *dst, size_t cap, const char *src)
+static void sel_copy(char *dst, size_t cap, const char *src)
 {
     if (!cap) return;
     size_t n = strlen(src);
@@ -1073,35 +1130,90 @@ static void lhm_copy(char *dst, size_t cap, const char *src)
     dst[n] = '\0';
 }
 
-static bool lhm_finish_string(fp_lhm_parser_t *p)
+static bool sel_put(fp_sel_parser_t *p, char c)
+{
+    if (p->pos + 1 >= (int)p->cap) return false;
+    p->out[p->pos++] = c;
+    return true;
+}
+
+static bool sel_puts(fp_sel_parser_t *p, const char *s)
+{
+    while (*s) if (!sel_put(p, *s++)) return false;
+    return true;
+}
+
+static bool sel_json_str(fp_sel_parser_t *p, const char *s)
+{
+    if (!sel_put(p, '"')) return false;
+    for (const unsigned char *q = (const unsigned char *)s; *q; ++q) {
+        unsigned char c = *q;
+        if (c == '"' || c == '\\') {
+            if (!sel_put(p, '\\') || !sel_put(p, (char)c)) return false;
+        } else if (c == '\n' || c == '\r' || c == '\t') {
+            if (!sel_put(p, '\\') ||
+                !sel_put(p, c == '\n' ? 'n' : c == '\r' ? 'r' : 't')) return false;
+        } else if (c < 0x20) {
+            char esc[8];
+            snprintf(esc, sizeof(esc), "\\u%04x", c);
+            if (!sel_puts(p, esc)) return false;
+        } else if (!sel_put(p, (char)c)) return false;
+    }
+    return sel_put(p, '"');
+}
+
+static bool sel_emit(fp_sel_parser_t *p, const fp_sel_frame_t *f)
+{
+    if (!p->first && !sel_put(p, ',')) return false;
+    p->first = false;
+    if (!sel_put(p, '{')) return false;
+    for (int i = 0; i < p->cfg->n_fields; ++i) {
+        if (i && !sel_put(p, ',')) return false;
+        if (!sel_json_str(p, p->cfg->field_dst[i]) || !sel_put(p, ':') ||
+            !sel_json_str(p, f->field_val[i])) return false;
+    }
+    if (!sel_put(p, '}')) return false;
+    p->matched++;
+    return true;
+}
+
+static bool sel_finish_string(fp_sel_parser_t *p)
 {
     p->str[p->slen] = '\0';
     if (p->sp <= 0) return false;
-    fp_lhm_frame_t *f = &p->st[p->sp - 1];
+    fp_sel_frame_t *f = &p->st[p->sp - 1];
     if (p->is_key) {
         if (f->type != 1) return false;
-        lhm_copy(f->key, sizeof(f->key), p->str);
+        sel_copy(f->key, sizeof(f->key), p->str);
         f->expect_key = 0;
         return true;
     }
     if (f->type == 1) {
-        if (strcmp(f->key, "Text") == 0) lhm_copy(f->text, sizeof(f->text), p->str);
-        else if (strcmp(f->key, "Value") == 0) lhm_copy(f->value, sizeof(f->value), p->str);
-        else if (strcmp(f->key, "SensorId") == 0) lhm_copy(f->sid, sizeof(f->sid), p->str);
-        else if (strcmp(f->key, "Type") == 0 && strcmp(p->str, "Temperature") == 0) f->is_temp = 1;
+        for (int i = 0; i < p->cfg->n_match; ++i) {
+            if (strcmp(f->key, p->cfg->match_key[i]) == 0) {
+                sel_copy(f->match_val[i], sizeof(f->match_val[0]), p->str);
+                f->match_mask |= (uint8_t)(1u << i);
+            }
+        }
+        for (int i = 0; i < p->cfg->n_fields; ++i) {
+            if (strcmp(f->key, p->cfg->field_src[i]) == 0) {
+                sel_copy(f->field_val[i], sizeof(f->field_val[0]), p->str);
+                f->field_mask |= (uint8_t)(1u << i);
+            }
+        }
         f->expect_key = 1;
     }
     return true;
 }
 
-static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
+static bool sel_feed_char(fp_sel_parser_t *p, char c)
 {
     if (p->in_str) {
         if (p->uni_left > 0) {
-            int h = lhm_hex(c);
+            int h = sel_hex(c);
             if (h < 0) return false;
             p->uni_val = (p->uni_val << 4) | (uint32_t)h;
-            if (--p->uni_left == 0) lhm_add_cp(p, p->uni_val);
+            if (--p->uni_left == 0) sel_add_cp(p, p->uni_val);
             return true;
         }
         if (p->esc) {
@@ -1122,12 +1234,12 @@ static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
             case 'f': c = '\f'; break;
             default: c = '?'; break;
             }
-            lhm_add_char(p, c);
+            sel_add_char(p, c);
             return true;
         }
         if (c == '\\') { p->esc = true; return true; }
-        if (c == '"') { p->in_str = false; return lhm_finish_string(p); }
-        lhm_add_char(p, c);
+        if (c == '"') { p->in_str = false; return sel_finish_string(p); }
+        sel_add_char(p, c);
         return true;
     }
 
@@ -1140,8 +1252,8 @@ static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
         return true;
     }
     if (c == '{' || c == '[') {
-        if (p->sp >= FP_LHM_STACK) return false;
-        fp_lhm_frame_t *f = &p->st[p->sp++];
+        if (p->sp >= FP_SELECT_STACK) return false;
+        fp_sel_frame_t *f = &p->st[p->sp++];
         memset(f, 0, sizeof(*f));
         f->type = c == '{' ? 1 : 2;
         f->expect_key = 1;
@@ -1149,14 +1261,20 @@ static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
     }
     if (c == '}' || c == ']') {
         if (p->sp <= 0) return false;
-        fp_lhm_frame_t *f = &p->st[p->sp - 1];
+        fp_sel_frame_t *f = &p->st[p->sp - 1];
         if ((c == '}') != (f->type == 1)) return false;
-        if (c == '}' && f->is_temp && f->text[0] && f->value[0] &&
-            p->nt < FP_LHM_MAX_TEMPS) {
-            fp_lhm_temp_t *t = &p->temps[p->nt++];
-            lhm_copy(t->name, sizeof(t->name), f->text);
-            lhm_copy(t->value, sizeof(t->value), f->value);
-            lhm_copy(t->id, sizeof(t->id), f->sid);
+        if (c == '}' && p->cfg->n_fields > 0) {
+            bool match = true;
+            for (int i = 0; i < p->cfg->n_match; ++i) {
+                if (!(f->match_mask & (1u << i)) ||
+                    strcmp(f->match_val[i], p->cfg->match_val[i]) != 0) {
+                    match = false;
+                    break;
+                }
+            }
+            for (int i = 0; i < p->cfg->n_fields && match; ++i)
+                if (!(f->field_mask & (1u << i))) match = false;
+            if (match && !sel_emit(p, f)) return false;
         }
         p->sp--;
         if (p->sp > 0 && p->st[p->sp - 1].type == 1) p->st[p->sp - 1].expect_key = 1;
@@ -1167,65 +1285,20 @@ static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
     return true;
 }
 
-static bool lhm_put(char *out, size_t cap, int *pos, char c)
+static bool sel_begin(fp_sel_parser_t *p, const fp_select_t *cfg, char *out, size_t cap)
 {
-    if (*pos + 1 >= (int)cap) return false;
-    out[(*pos)++] = c;
+    memset(p, 0, sizeof(*p));
+    p->cfg = cfg;
+    p->out = out;
+    p->cap = cap;
+    p->pos = 0;
+    p->first = true;
+    if (!sel_puts(p, "{") || !sel_json_str(p, cfg->into) || !sel_puts(p, ":[")) return false;
+    p->out[p->pos] = '\0';
     return true;
 }
 
-static bool lhm_puts(char *out, size_t cap, int *pos, const char *s)
-{
-    while (*s) if (!lhm_put(out, cap, pos, *s++)) return false;
-    return true;
-}
-
-static bool lhm_json_str(char *out, size_t cap, int *pos, const char *s)
-{
-    if (!lhm_put(out, cap, pos, '"')) return false;
-    for (const unsigned char *p = (const unsigned char *)s; *p; ++p) {
-        unsigned char c = *p;
-        if (c == '"' || c == '\\') {
-            if (!lhm_put(out, cap, pos, '\\') || !lhm_put(out, cap, pos, (char)c)) return false;
-        } else if (c == '\n' || c == '\r' || c == '\t') {
-            if (!lhm_put(out, cap, pos, '\\') ||
-                !lhm_put(out, cap, pos, c == '\n' ? 'n' : c == '\r' ? 'r' : 't')) return false;
-        } else if (c < 0x20) {
-            char esc[8];
-            snprintf(esc, sizeof(esc), "\\u%04x", c);
-            if (!lhm_puts(out, cap, pos, esc)) return false;
-        } else if (!lhm_put(out, cap, pos, (char)c)) return false;
-    }
-    return lhm_put(out, cap, pos, '"');
-}
-
-static char *fp_lhm_build_json(fp_lhm_parser_t *p, int *out_len)
-{
-    char *out = malloc(FP_DATA_BODY_MAX + 1);
-    if (!out) return NULL;
-    int pos = 0;
-    bool ok = lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "{\"temps\":[");
-    for (int i = 0; ok && i < p->nt; ++i) {
-        if (i) ok = lhm_put(out, FP_DATA_BODY_MAX + 1, &pos, ',');
-        ok = ok && lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "{\"name\":") &&
-             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].name) &&
-             lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, ",\"value\":") &&
-             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].value) &&
-             lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, ",\"id\":") &&
-             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].id) &&
-             lhm_put(out, FP_DATA_BODY_MAX + 1, &pos, '}');
-    }
-    ok = ok && lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "]}");
-    if (!ok) {
-        free(out);
-        return NULL;
-    }
-    out[pos] = '\0';
-    *out_len = pos;
-    return out;
-}
-
-static bool fp_data_http_get_lhm(const fp_data_src_t *src, char **out, int *out_len)
+static bool fp_data_http_get_select(const fp_data_src_t *src, char **out, int *out_len)
 {
     esp_http_client_config_t config = {
         .url = src->url,
@@ -1236,10 +1309,18 @@ static bool fp_data_http_get_lhm(const fp_data_src_t *src, char **out, int *out_
         .crt_bundle_attach = esp_crt_bundle_attach,
     };
     esp_http_client_handle_t client = esp_http_client_init(&config);
-    fp_lhm_parser_t *p = calloc(1, sizeof(*p));
-    if (!client || !p) {
+    fp_sel_parser_t *p = calloc(1, sizeof(*p));
+    char *result = malloc(FP_DATA_BODY_MAX + 1);
+    if (!client || !p || !result) {
         if (client) esp_http_client_cleanup(client);
         free(p);
+        free(result);
+        return false;
+    }
+    if (!sel_begin(p, &src->select, result, FP_DATA_BODY_MAX + 1)) {
+        esp_http_client_cleanup(client);
+        free(p);
+        free(result);
         return false;
     }
     esp_http_client_set_header(client, "Accept", "application/json");
@@ -1250,9 +1331,10 @@ static bool fp_data_http_get_lhm(const fp_data_src_t *src, char **out, int *out_
     }
     esp_err_t err = esp_http_client_open(client, 0);
     if (err != ESP_OK) {
-        ESP_LOGW(TAG, "LHM data open: %s", esp_err_to_name(err));
+        ESP_LOGW(TAG, "select data open: %s", esp_err_to_name(err));
         esp_http_client_cleanup(client);
         free(p);
+        free(result);
         return false;
     }
     esp_http_client_fetch_headers(client);
@@ -1265,23 +1347,27 @@ static bool fp_data_http_get_lhm(const fp_data_src_t *src, char **out, int *out_
         if (n == 0) break;
         total += n;
         for (int i = 0; i < n && parse_ok; ++i)
-            if (!lhm_feed_char(p, chunk[i])) parse_ok = false;
+            if (!sel_feed_char(p, chunk[i])) parse_ok = false;
         if (!parse_ok) break;
     }
     int status = esp_http_client_get_status_code(client);
     esp_http_client_close(client);
     esp_http_client_cleanup(client);
-    bool complete = parse_ok && p->sp == 0 && !p->in_str;
-    char *body = NULL;
-    int len = 0;
-    if (status == 200 && total > 0 && complete) body = fp_lhm_build_json(p, &len);
-    ESP_LOGI(TAG, "LHM data: HTTP %d, %d bytes, %d temperatures -> %d bytes",
-             status, total, p->nt, len);
+    bool complete = parse_ok && p->sp == 0 && !p->in_str && p->matched > 0;
+    if (status == 200 && total > 0 && complete &&
+        sel_puts(p, "]}")) {
+        result[p->pos] = '\0';
+        *out = result;
+        *out_len = p->pos;
+        ESP_LOGI(TAG, "select stream: HTTP %d, %d bytes in, %d objects, %d bytes out",
+                 status, total, p->matched, p->pos);
+        free(p);
+        return true;
+    }
+    ESP_LOGW(TAG, "select stream failed: HTTP %d, %d bytes, %d objects", status, total, p->matched);
     free(p);
-    if (!body) return false;
-    *out = body;
-    *out_len = len;
-    return true;
+    free(result);
+    return false;
 }
 
 static void fp_data_task(void *arg)
@@ -1311,8 +1397,8 @@ static void fp_data_task(void *arg)
                 }
                 char *body = NULL;
                 int len = 0;
-                bool ok = src.format == FP_DATA_FORMAT_LHM_TEMPS
-                          ? fp_data_http_get_lhm(&src, &body, &len)
+                bool ok = src.select.n_fields > 0
+                          ? fp_data_http_get_select(&src, &body, &len)
                           : fp_data_http_get(&src, &body, &len);
                 jsmntok_t *toks = NULL;
                 int ntok = 0;

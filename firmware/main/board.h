@@ -2,7 +2,7 @@
 
 /* Pomodoro firmware version. Keep this in sync with PROJECT_VER in
  * firmware/CMakeLists.txt. */
-#define POMO_VERSION "0.10.0"
+#define POMO_VERSION "0.11.0"
 
 /* GeekMagic SmallTV Pro (ESP32-D0WD-V3, 8 MB, 240x240 ST7789V).
  * The panel has no CS line: CS is tied to GND, so SPI mode 3 is mandatory. */

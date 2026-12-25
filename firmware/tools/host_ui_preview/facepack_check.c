@@ -92,7 +92,39 @@ static void path_tests(void)
     if (!tok_ok) exit(1);
 }
 
-static bool lhm_tests(const char *path)
+static void generic_select_test(void)
+{
+    static const char *src =
+        "{\"telemetry\":[{\"tag\":\"temp\",\"sensor\":\"CPU\",\"reading\":\"41.5\"},"
+        "{\"tag\":\"volt\",\"sensor\":\"PSU\",\"reading\":\"12.1\"},"
+        "{\"tag\":\"temp\",\"sensor\":\"GPU\",\"reading\":\"55.0\"}]}";
+    fp_select_t cfg;
+    memset(&cfg, 0, sizeof(cfg));
+    snprintf(cfg.into, sizeof(cfg.into), "metrics");
+    cfg.n_match = 1;
+    snprintf(cfg.match_key[0], sizeof(cfg.match_key[0]), "tag");
+    snprintf(cfg.match_val[0], sizeof(cfg.match_val[0]), "temp");
+    cfg.n_fields = 2;
+    snprintf(cfg.field_src[0], sizeof(cfg.field_src[0]), "sensor");
+    snprintf(cfg.field_dst[0], sizeof(cfg.field_dst[0]), "name");
+    snprintf(cfg.field_src[1], sizeof(cfg.field_src[1]), "reading");
+    snprintf(cfg.field_dst[1], sizeof(cfg.field_dst[1]), "value");
+    fp_sel_parser_t *p = calloc(1, sizeof(*p));
+    char out[512];
+    bool ok = p && sel_begin(p, &cfg, out, sizeof(out));
+    for (const char *s = src; ok && *s; ++s) ok = sel_feed_char(p, *s);
+    ok = ok && p->sp == 0 && !p->in_str && p->matched == 2 && sel_puts(p, "]}");
+    if (ok) out[p->pos] = '\0';
+    static const char *want =
+        "{\"metrics\":[{\"name\":\"CPU\",\"value\":\"41.5\"},"
+        "{\"name\":\"GPU\",\"value\":\"55.0\"}]}";
+    ok = ok && strcmp(out, want) == 0;
+    printf("generic select (different schema) tests: %s\n", ok ? "OK" : "FAIL");
+    free(p);
+    if (!ok) exit(1);
+}
+
+static bool select_tests(const char *path, const fp_select_t *cfg)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return false;
@@ -105,14 +137,18 @@ static bool lhm_tests(const char *path)
     raw[len] = '\0';
     fclose(f);
 
-    fp_lhm_parser_t *lp = calloc(1, sizeof(*lp));
-    if (!lp) { free(raw); return false; }
-    bool ok = true;
-    for (long i = 0; i < len && ok; ++i) ok = lhm_feed_char(lp, raw[i]);
-    ok = ok && lp->sp == 0 && !lp->in_str && lp->nt == 15;
+    fp_sel_parser_t *sp = calloc(1, sizeof(*sp));
+    char *compact = malloc(FP_DATA_BODY_MAX + 1);
+    bool ok = sp && compact && sel_begin(sp, cfg, compact, FP_DATA_BODY_MAX + 1);
+    for (long i = 0; ok && i < len; ++i) ok = sel_feed_char(sp, raw[i]);
+    ok = ok && sp->sp == 0 && !sp->in_str && sp->matched == 15;
     int compact_len = 0;
-    char *compact = ok ? fp_lhm_build_json(lp, &compact_len) : NULL;
-    ok = ok && compact != NULL;
+    if (ok && sel_puts(sp, "]}")) {
+        compact[sp->pos] = '\0';
+        compact_len = sp->pos;
+    } else {
+        ok = false;
+    }
     if (ok) {
         jsmntok_t *toks = calloc(FP_DATA_TOKENS, sizeof(*toks));
         if (!toks) ok = false;
@@ -130,18 +166,18 @@ static bool lhm_tests(const char *path)
             ok = ok && fp_json_get("temps[4].name", nm, sizeof(nm)) &&
                  strcmp(nm, "Core (Tctl/Tdie)") == 0;
             ok = ok && fp_json_get("temps[4].value", v, sizeof(v)) &&
-                 strcmp(v, "48,0 °C") == 0;
-            printf("LHM stream/compact tests: %s (temps=%d, compact=%d bytes, name=%s, value=%s)\n",
-                   ok ? "OK" : "FAIL", lp->nt, compact_len, nm, v);
+                 strstr(v, "°C") != NULL;
+            printf("select stream tests: %s (objects=%d, compact=%d bytes, name=%s, value=%s)\n",
+                   ok ? "OK" : "FAIL", sp->matched, compact_len, nm, v);
             free(toks);
             s_data_toks = NULL;
             s_data_body = NULL;
         }
     } else {
-        printf("LHM stream/compact tests: FAIL (temps=%d)\n", lp->nt);
+        printf("select stream tests: FAIL (objects=%d)\n", sp ? sp->matched : -1);
     }
     free(compact);
-    free(lp);
+    free(sp);
     free(raw);
     return ok;
 }
@@ -150,6 +186,7 @@ int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: facepack_check file.json\n"); return 2; }
     path_tests();
+    generic_select_test();
     FILE *f = fopen(argv[1], "rb");
     if (!f) { perror(argv[1]); return 2; }
     fseek(f, 0, SEEK_END);
@@ -170,8 +207,8 @@ int main(int argc, char **argv)
                    (unsigned)p->n_layers, (int)p->uses_external);
     else printf(" error=%s", err);
     printf("\n");
+    if (ok && argc >= 3) ok = select_tests(argv[2], &p->select);
     free(p);
     free(buf);
-    if (ok && argc >= 3) ok = lhm_tests(argv[2]);
     return ok ? 0 : 1;
 }

@@ -1,13 +1,13 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.10.0)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.11.0)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.10.0 (2026-12-26)
+## What's new in 0.11.0 (2026-12-26)
 
 - `facepack.c/.h`: package category is an explicit top-level
   `"kind": "clock" | "app" | "weather"`. Without `kind`, a package that
@@ -29,22 +29,29 @@ ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 - `assets/index.html`: kind filtering in Clock, Mini apps and the new
   Weather JSON section. The only JSON file input/upload card is in Mini
   apps. Weather has a selector plus its own list; Clock keeps its list.
-- `facepack.c` data sources: `data.format: "lhm-temps"` enables a
-  streaming LibreHardwareMonitor parser. It reads the ~73 KB tree byte by
-  byte (no raw body/token allocation), extracts direct
-  Text/Value/SensorId from objects whose direct `Type` is `Temperature`
-  and outputs compact
-  `{"temps":[{"name":"...","value":"...","id":"..."},...]}`. Up to 16
-  temperatures; names 64, values 24, ids 64 bytes. `data.refresh` minimum
-  is 5 s. Table `rows` limit is 16 (was 12).
+- `facepack.c` data sources: the 0.10.0 `data.format: "lhm-temps"` and
+  its LHM-specific parser were removed. A generic `data.select` is parsed
+  into `fp_select_t` (up to two `match` string fields, up to four `fields`
+  mappings and `into`). The stream tokenizer recursively walks any JSON
+  object tree, matches direct string fields and copies the mapped direct
+  string fields into a compact array such as
+  `{"temps":[{"name":"...","value":"...","id":"..."},...]}`.
+  No raw body/token array is stored for this path; the output stays under
+  the existing 8 KB data limit and is read by normal `{json.*}` paths.
+  A package can change the query without firmware changes (tested with a
+  different non-LHM schema). Plain raw JSON remains for documents under
+  8 KB / 512 tokens. `data.refresh` minimum is 5 s; table `rows` max is 16.
 - New `assets/faces/temps.json` (kind `app`, name "Температуры ПК"):
-  `data.url` is the LibreHardwareMonitor endpoint
-  `http://192.168.50.176:8085/data.json`, `data.format` is `lhm-temps`,
-  refresh 10 s. The table shows `{r.name}  {r.value}` with 12 px rows.
-  Existing built-in faces now state their kind explicitly (`clock` for
-  demo-neon/terminal, `app` for demo-home/balance).
-- Host test on the real 73,074-byte response: 15 temperatures, compact
-  JSON 1,179 bytes, `temps[4]` is Core (Tctl/Tdie) = `48,0 °C`.
+  `data.url` is `http://192.168.50.176:8085/data.json`, refresh 10 s;
+  `data.select.match` is `{"Type":"Temperature"}`, fields map
+  `name←Text`, `value←Value`, `id←SensorId`, `into:"temps"`. The table
+  shows `{r.name}  {r.value}` with 12 px rows. Existing built-in faces
+  state their kind explicitly (`clock` for demo-neon/terminal, `app`
+  for demo-home/balance).
+- Host tests: the real 73 KB LHM response yields 15 objects and a
+  1,179-byte compact JSON (`temps[4].name` = Core (Tctl/Tdie), value with
+  a real °C sign); a second test with `tag/sensor/reading` fields also
+  selects the expected two objects.
 - v0.9.2 stays withdrawn; the SPI clock remains at the working 40 MHz.
 
 ## What was in 0.9.3 (2026-12-25)

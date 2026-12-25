@@ -1512,12 +1512,16 @@ const bootstrap_face_t bootstrap_faces[] = {
   "kind": "app",
   "name": "Температуры ПК",
   "author": "Pomodoro",
-  "desc": "PC component temperatures from LibreHardwareMonitor /data.json via data.format lhm-temps.",
+  "desc": "PC component temperatures from LibreHardwareMonitor /data.json using the generic data.select query.",
   "bg": "#04121b",
   "data": {
     "url": "http://192.168.50.176:8085/data.json",
-    "format": "lhm-temps",
-    "refresh": 10
+    "refresh": 10,
+    "select": {
+      "match": {"Type": "Temperature"},
+      "fields": {"name": "Text", "value": "Value", "id": "SensorId"},
+      "into": "temps"
+    }
   },
   "layers": [
     {"type": "rect", "x": 0, "y": 0, "w": 240, "h": 240, "color": "#04121b"},
@@ -1528,7 +1532,7 @@ const bootstrap_face_t bootstrap_faces[] = {
     {"type": "table", "path": "temps", "x": 10, "y": 42, "rows": 16, "row_height": 12, "size": 1, "color": "#c7ecff", "text": "{r.name}  {r.value}"}
   ]
 }
-)POMOFACE", 1029},
+)POMOFACE", 1167},
     {"terminal", R"POMOFACE({
   "format": 1,
   "author": "davicorrea0",
