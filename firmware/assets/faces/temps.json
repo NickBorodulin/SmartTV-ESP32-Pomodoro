@@ -1,0 +1,22 @@
+{
+  "format": 1,
+  "id": "temps",
+  "kind": "app",
+  "name": "Температуры ПК",
+  "author": "Pomodoro",
+  "desc": "PC component temperatures from LibreHardwareMonitor /data.json via data.format lhm-temps.",
+  "bg": "#04121b",
+  "data": {
+    "url": "http://192.168.50.176:8085/data.json",
+    "format": "lhm-temps",
+    "refresh": 10
+  },
+  "layers": [
+    {"type": "rect", "x": 0, "y": 0, "w": 240, "h": 240, "color": "#04121b"},
+    {"type": "rect", "x": 6, "y": 5, "w": 228, "h": 29, "r": 8, "color": "#0c2b3b"},
+    {"type": "text", "x": 13, "y": 12, "font": "pixel", "size": 1, "color": "#7fdcff", "text": "ТЕМПЕРАТУРЫ ПК"},
+    {"type": "text", "x": 226, "y": 12, "font": "pixel", "size": 1, "color": "#5c93ac", "align": "right", "text": "{HH}:{MM}"},
+    {"type": "line", "x": 8, "y": 36, "x2": 232, "y2": 36, "size": 1, "color": "#12465a"},
+    {"type": "table", "path": "temps", "x": 10, "y": 42, "rows": 16, "row_height": 12, "size": 1, "color": "#c7ecff", "text": "{r.name}  {r.value}"}
+  ]
+}

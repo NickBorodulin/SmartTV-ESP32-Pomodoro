@@ -1,5 +1,5 @@
 /*
- * Pomodoro v0.9.3
+ * Pomodoro v0.10.0
  *
  * ESP32 firmware for the GeekMagic SmallTV Pro.
  *   - CLOCK mode: station-only Wi-Fi, NTP clock on the 240x240 ST7789;
@@ -655,7 +655,7 @@ static void mini_reload(void)
     char installed[MAX_MINI_APPS][FACEPACK_MAX_ID];
     int ni = 0;
     for (int i = 0; i < n && ni < MAX_MINI_APPS; ++i) {
-        if (entries[i].miniapp)
+        if (entries[i].kind == FACEPACK_KIND_APP)
             snprintf(installed[ni++], FACEPACK_MAX_ID, "%s", entries[i].id);
     }
 
@@ -714,6 +714,7 @@ static const char *screen_face_id(void)
     if (s_screen == DEV_SCREEN_CLOCK)
         return mini_id_known(g_settings.face_id) ? "classic" : g_settings.face_id;
     if (s_screen == DEV_SCREEN_MINI) return mini_current_id();
+    if (s_screen == DEV_SCREEN_WEATHER) return g_settings.weather_face_id;
     return "";
 }
 
@@ -870,19 +871,23 @@ static void render_ui(void)
     pomodoro_snapshot(&snap);
     uint32_t ms = (uint32_t)now_ms();
     const char *want = screen_face_id();
-    const bool use_pack = want[0] && facepack_active() &&
-                          strcmp(facepack_active_id(), want) == 0;
+    bool use_pack = want[0] && facepack_active() &&
+                    strcmp(facepack_active_id(), want) == 0;
     const bool clock = !s_carousel_open && s_screen == DEV_SCREEN_CLOCK;
     const bool focus = !s_carousel_open && s_screen == DEV_SCREEN_FOCUS;
     const bool mini = !s_carousel_open && s_screen == DEV_SCREEN_MINI;
     const bool weather = !s_carousel_open && s_screen == DEV_SCREEN_WEATHER;
     const bool settings = !s_carousel_open && s_screen == DEV_SCREEN_SETTINGS;
+    if (use_pack && ((weather && facepack_active_kind() != FACEPACK_KIND_WEATHER) ||
+                     (clock && facepack_active_kind() != FACEPACK_KIND_CLOCK) ||
+                     (mini && facepack_active_kind() != FACEPACK_KIND_APP)))
+        use_pack = false;
     const bool flip_bg = clock && strcmp(g_settings.face_id, "flip") == 0;
     for (int y = 0; y < LCD_V_RES; y += DISPLAY_BAND_HEIGHT) {
         display_begin_band(y);
         display_clear(s_carousel_open ? COL_WIN95_TEAL :
-                      weather ? COL_WX_BG :
                       use_pack ? facepack_bg() :
+                      weather ? COL_WX_BG :
                       (focus || flip_bg) ? COL_POMO_BG : COL_BG);
         if (s_carousel_open) {
             draw_carousel_contents(y);
@@ -897,7 +902,8 @@ static void render_ui(void)
             if (use_pack) facepack_draw();
             else centered_text_6x8(118, i18n_get(I18N_NO_MINI), 1, COL_MUTED);
         } else if (weather) {
-            draw_weather_screen(ms);
+            if (use_pack) facepack_draw();
+            else draw_weather_screen(ms);
         } else if (settings) {
             draw_settings_screen(ms);
         }

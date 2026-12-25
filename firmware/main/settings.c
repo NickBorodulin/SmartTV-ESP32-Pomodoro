@@ -115,6 +115,12 @@ void settings_init(void)
     if (nvs_get_str(h, "wxcity", city, &citylen) == ESP_OK && city[0] != '\0') {
         snprintf(g_settings.weather_city, sizeof(g_settings.weather_city), "%s", city);
     }
+    {
+        char wfid[sizeof(g_settings.weather_face_id)] = "";
+        size_t wfidlen = sizeof(wfid);
+        if (nvs_get_str(h, "wfaceid", wfid, &wfidlen) == ESP_OK)
+            snprintf(g_settings.weather_face_id, sizeof(g_settings.weather_face_id), "%s", wfid);
+    }
     if (nvs_get_i32(h, "wxlat", &i32) == ESP_OK) g_settings.weather_lat_e4 = i32;
     if (nvs_get_i32(h, "wxlon", &i32) == ESP_OK) g_settings.weather_lon_e4 = i32;
 
@@ -166,6 +172,7 @@ bool settings_save(void)
     if (err == ESP_OK) err = nvs_set_str(h, "wxcity", g_settings.weather_city);
     if (err == ESP_OK) err = nvs_set_i32(h, "wxlat", g_settings.weather_lat_e4);
     if (err == ESP_OK) err = nvs_set_i32(h, "wxlon", g_settings.weather_lon_e4);
+    if (err == ESP_OK) err = nvs_set_str(h, "wfaceid", g_settings.weather_face_id);
     if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
     if (err != ESP_OK) {

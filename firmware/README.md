@@ -1,13 +1,53 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.9.3)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.10.0)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.9.3 (2026-12-25)
+## What's new in 0.10.0 (2026-12-26)
+
+- `facepack.c/.h`: package category is an explicit top-level
+  `"kind": "clock" | "app" | "weather"`. Without `kind`, a package that
+  uses external data becomes `app`, otherwise `clock`. `facepack_entry_t`
+  now carries `kind` (legacy `miniapp` is `kind == APP`);
+  `facepack_install_json()` has an extra `out_kind` argument.
+- `web.cpp`: `/api/faces` and `/api/face-install` include `kind`;
+  `/api/face` accepts only clock packages. New
+  `POST /api/weather-face?value=<id>` (or `builtin`) validates a weather
+  package and persists `g_settings.weather_face_id` (NVS `wfaceid`).
+  `/api/info` includes `weather_face_id`. Installing a different kind
+  under an active id resets that selection, and deleting a weather
+  package clears it.
+- `main.c`: mini-app list includes only `kind == APP`. Weather screen calls
+  `screen_face_id()` with `weather_face_id`; when that package loads and
+  has kind `weather`, `render_ui()` draws it through `facepack_draw()`.
+  The generic weather background/tokens still apply. A wrong-kind active
+  package falls back to the built-in Open-Meteo screen.
+- `assets/index.html`: kind filtering in Clock, Mini apps and the new
+  Weather JSON section. The only JSON file input/upload card is in Mini
+  apps. Weather has a selector plus its own list; Clock keeps its list.
+- `facepack.c` data sources: `data.format: "lhm-temps"` enables a
+  streaming LibreHardwareMonitor parser. It reads the ~73 KB tree byte by
+  byte (no raw body/token allocation), extracts direct
+  Text/Value/SensorId from objects whose direct `Type` is `Temperature`
+  and outputs compact
+  `{"temps":[{"name":"...","value":"...","id":"..."},...]}`. Up to 16
+  temperatures; names 64, values 24, ids 64 bytes. `data.refresh` minimum
+  is 5 s. Table `rows` limit is 16 (was 12).
+- New `assets/faces/temps.json` (kind `app`, name "Температуры ПК"):
+  `data.url` is the LibreHardwareMonitor endpoint
+  `http://192.168.50.176:8085/data.json`, `data.format` is `lhm-temps`,
+  refresh 10 s. The table shows `{r.name}  {r.value}` with 12 px rows.
+  Existing built-in faces now state their kind explicitly (`clock` for
+  demo-neon/terminal, `app` for demo-home/balance).
+- Host test on the real 73,074-byte response: 15 temperatures, compact
+  JSON 1,179 bytes, `temps[4]` is Core (Tctl/Tdie) = `48,0 °C`.
+- v0.9.2 stays withdrawn; the SPI clock remains at the working 40 MHz.
+
+## What was in 0.9.3 (2026-12-25)
 
 - `board.h`: `LCD_PIXEL_CLOCK_HZ` is back at **40 MHz** (was 80 in 0.9.2).
   v0.9.2 did not pass the hardware test: the screen went dark and stayed

@@ -45,6 +45,20 @@ static const char *TAG = "facepack";
 #define FP_DATA_PREFIX_MAX 24
 #define FP_DATA_BODY_MAX 8192
 #define FP_DATA_TOKENS 512
+#define FP_LHM_MAX_TEMPS 16
+#define FP_LHM_NAME_MAX 64
+#define FP_LHM_VALUE_MAX 24
+#define FP_LHM_ID_MAX 64
+#define FP_LHM_STACK 16
+
+enum {
+    FP_DATA_FORMAT_RAW = 0,
+    FP_DATA_FORMAT_LHM_TEMPS = 1,
+};
+
+enum {
+    FP_KIND_UNSET = 255,
+};
 
 static const uint16_t FP_BG = (uint16_t)(((11 & 0xF8) << 8) | ((15 & 0xFC) << 3) | (20 >> 3));
 
@@ -100,6 +114,8 @@ typedef struct {
     char data_header[FP_DATA_HEADER_MAX];
     char data_prefix[FP_DATA_PREFIX_MAX];
     uint16_t data_refresh_s;
+    uint8_t data_format;
+    uint8_t kind;
     uint8_t n_layers, n_sprites;
     fp_layer_t layers[FP_MAX_LAYERS];
     fp_sprite_t sprites[FP_MAX_SPRITES];
@@ -116,6 +132,7 @@ typedef struct {
     char header[FP_DATA_HEADER_MAX];
     char prefix[FP_DATA_PREFIX_MAX];
     uint16_t refresh_s;
+    uint8_t format;
 } fp_data_src_t;
 
 static SemaphoreHandle_t s_data_lock;
@@ -454,7 +471,7 @@ static bool parse_layer(const char *js, const jsmntok_t *t, int obj, fp_layer_t 
             if (!tok_copy(js, &t[v], l->path, sizeof(l->path))) return false;
         } else if (strcmp(key, "rows") == 0 && tok_int(js, &t[v], &iv)) {
             if (iv < 1) iv = 1;
-            if (iv > 12) iv = 12;
+    if (iv > 16) iv = 16;
             l->rows = (uint8_t)iv;
         } else if (strcmp(key, "row_height") == 0 && tok_int(js, &t[v], &iv)) {
             if (iv < 6) iv = 6;
@@ -513,6 +530,7 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
 {
     memset(out, 0, sizeof(*out));
     out->bg = FP_BG;
+    out->kind = FP_KIND_UNSET;
     out->data_refresh_s = 300;
     snprintf(out->data_header, sizeof(out->data_header), "%s", "Authorization");
     snprintf(out->data_prefix, sizeof(out->data_prefix), "%s", "Bearer ");
@@ -545,6 +563,21 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
         v = obj_get(js, t, 0, "name");
         if (v >= 0) tok_copy(js, &t[v], out->name, sizeof(out->name));
         if (out->name[0] == '\0') snprintf(out->name, sizeof(out->name), "%s", out->id);
+        v = obj_get(js, t, 0, "kind");
+        if (v >= 0) {
+            char kind[16];
+            if (!tok_copy(js, &t[v], kind, sizeof(kind))) {
+                seterr(err, errcap, "bad package kind");
+                break;
+            }
+            if (strcmp(kind, "clock") == 0) out->kind = FACEPACK_KIND_CLOCK;
+            else if (strcmp(kind, "app") == 0) out->kind = FACEPACK_KIND_APP;
+            else if (strcmp(kind, "weather") == 0) out->kind = FACEPACK_KIND_WEATHER;
+            else {
+                seterr(err, errcap, "kind must be clock, app or weather");
+                break;
+            }
+        }
         v = obj_get(js, t, 0, "bg");
         if (v >= 0) {
             uint16_t c;
@@ -581,10 +614,24 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
                 seterr(err, errcap, "data.token_prefix is too long");
                 break;
             }
+            u = obj_get(js, t, v, "format");
+            if (u >= 0) {
+                char fmt[24];
+                if (!tok_copy(js, &t[u], fmt, sizeof(fmt))) {
+                    seterr(err, errcap, "data.format is too long");
+                    break;
+                }
+                if (fmt[0] == '\0' || strcmp(fmt, "raw") == 0) out->data_format = FP_DATA_FORMAT_RAW;
+                else if (strcmp(fmt, "lhm-temps") == 0) out->data_format = FP_DATA_FORMAT_LHM_TEMPS;
+                else {
+                    seterr(err, errcap, "data.format must be raw or lhm-temps");
+                    break;
+                }
+            }
             u = obj_get(js, t, v, "refresh");
             int rv = 0;
             if (u >= 0 && tok_int(js, &t[u], &rv)) {
-                if (rv < 30) rv = 30;
+                if (rv < 5) rv = 5;
                 if (rv > 86400) rv = 86400;
                 out->data_refresh_s = (uint16_t)rv;
             }
@@ -657,6 +704,8 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
             seterr(err, errcap, "layers is empty");
             break;
         }
+        if (out->kind == FP_KIND_UNSET)
+            out->kind = out->uses_external ? FACEPACK_KIND_APP : FACEPACK_KIND_CLOCK;
         ok = true;
     } while (0);
 
@@ -866,7 +915,8 @@ static bool fp_data_source_matches(const fp_data_src_t *a, const fp_data_src_t *
            strcmp(a->token, b->token) == 0 &&
            strcmp(a->header, b->header) == 0 &&
            strcmp(a->prefix, b->prefix) == 0 &&
-           a->refresh_s == b->refresh_s;
+           a->refresh_s == b->refresh_s &&
+           a->format == b->format;
 }
 
 static void fp_data_update_source(void)
@@ -880,6 +930,7 @@ static void fp_data_update_source(void)
         snprintf(ns.header, sizeof(ns.header), "%s", s_active.data_header);
         snprintf(ns.prefix, sizeof(ns.prefix), "%s", s_active.data_prefix);
         ns.refresh_s = s_active.data_refresh_s ? s_active.data_refresh_s : 300;
+        ns.format = s_active.data_format;
     }
     bool changed = false;
     xSemaphoreTake(s_data_lock, portMAX_DELAY);
@@ -951,6 +1002,288 @@ static bool fp_data_http_get(const fp_data_src_t *src, char **out, int *out_len)
     return true;
 }
 
+/* ---- LibreHardwareMonitor /data.json streaming extraction ------------
+ * The full LHM tree is ~70 KB and ~6500 jsmn tokens, which does not fit in
+ * the ESP32 heap next to the UI.  Only Temperature sensor objects are needed:
+ * scan the HTTP response as a token stream, keep the direct Text/Value/
+ * SensorId fields of each such object and emit a small {"temps":[...]} JSON
+ * that the normal facepack data lookup already understands. */
+typedef struct {
+    char name[FP_LHM_NAME_MAX];
+    char value[FP_LHM_VALUE_MAX];
+    char id[FP_LHM_ID_MAX];
+} fp_lhm_temp_t;
+
+typedef struct {
+    uint8_t type;       /* 1 = object, 2 = array */
+    uint8_t expect_key;
+    uint8_t is_temp;
+    char key[24];
+    char text[FP_LHM_NAME_MAX];
+    char value[FP_LHM_VALUE_MAX];
+    char sid[FP_LHM_ID_MAX];
+} fp_lhm_frame_t;
+
+typedef struct {
+    fp_lhm_frame_t st[FP_LHM_STACK];
+    int sp;
+    char str[192];
+    int slen;
+    bool in_str;
+    bool is_key;
+    bool esc;
+    int uni_left;
+    uint32_t uni_val;
+    int nt;
+    fp_lhm_temp_t temps[FP_LHM_MAX_TEMPS];
+} fp_lhm_parser_t;
+
+static int lhm_hex(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+static void lhm_add_char(fp_lhm_parser_t *p, char c)
+{
+    if (p->slen < (int)sizeof(p->str) - 1) p->str[p->slen++] = c;
+}
+
+static void lhm_add_cp(fp_lhm_parser_t *p, uint32_t cp)
+{
+    if (cp < 0x80) lhm_add_char(p, (char)cp);
+    else if (cp < 0x800) {
+        lhm_add_char(p, (char)(0xC0 | (cp >> 6)));
+        lhm_add_char(p, (char)(0x80 | (cp & 0x3F)));
+    } else {
+        lhm_add_char(p, (char)(0xE0 | (cp >> 12)));
+        lhm_add_char(p, (char)(0x80 | ((cp >> 6) & 0x3F)));
+        lhm_add_char(p, (char)(0x80 | (cp & 0x3F)));
+    }
+}
+
+static void lhm_copy(char *dst, size_t cap, const char *src)
+{
+    if (!cap) return;
+    size_t n = strlen(src);
+    if (n >= cap) n = cap - 1;
+    memcpy(dst, src, n);
+    dst[n] = '\0';
+}
+
+static bool lhm_finish_string(fp_lhm_parser_t *p)
+{
+    p->str[p->slen] = '\0';
+    if (p->sp <= 0) return false;
+    fp_lhm_frame_t *f = &p->st[p->sp - 1];
+    if (p->is_key) {
+        if (f->type != 1) return false;
+        lhm_copy(f->key, sizeof(f->key), p->str);
+        f->expect_key = 0;
+        return true;
+    }
+    if (f->type == 1) {
+        if (strcmp(f->key, "Text") == 0) lhm_copy(f->text, sizeof(f->text), p->str);
+        else if (strcmp(f->key, "Value") == 0) lhm_copy(f->value, sizeof(f->value), p->str);
+        else if (strcmp(f->key, "SensorId") == 0) lhm_copy(f->sid, sizeof(f->sid), p->str);
+        else if (strcmp(f->key, "Type") == 0 && strcmp(p->str, "Temperature") == 0) f->is_temp = 1;
+        f->expect_key = 1;
+    }
+    return true;
+}
+
+static bool lhm_feed_char(fp_lhm_parser_t *p, char c)
+{
+    if (p->in_str) {
+        if (p->uni_left > 0) {
+            int h = lhm_hex(c);
+            if (h < 0) return false;
+            p->uni_val = (p->uni_val << 4) | (uint32_t)h;
+            if (--p->uni_left == 0) lhm_add_cp(p, p->uni_val);
+            return true;
+        }
+        if (p->esc) {
+            p->esc = false;
+            if (c == 'u') {
+                p->uni_left = 4;
+                p->uni_val = 0;
+                return true;
+            }
+            switch (c) {
+            case '"': c = '"'; break;
+            case '\\': c = '\\'; break;
+            case '/': c = '/'; break;
+            case 'n': c = '\n'; break;
+            case 'r': c = '\r'; break;
+            case 't': c = '\t'; break;
+            case 'b': c = '\b'; break;
+            case 'f': c = '\f'; break;
+            default: c = '?'; break;
+            }
+            lhm_add_char(p, c);
+            return true;
+        }
+        if (c == '\\') { p->esc = true; return true; }
+        if (c == '"') { p->in_str = false; return lhm_finish_string(p); }
+        lhm_add_char(p, c);
+        return true;
+    }
+
+    if (c == '"') {
+        if (p->sp <= 0) return false;
+        p->in_str = true;
+        p->is_key = p->st[p->sp - 1].type == 1 && p->st[p->sp - 1].expect_key;
+        p->slen = 0;
+        p->esc = false;
+        return true;
+    }
+    if (c == '{' || c == '[') {
+        if (p->sp >= FP_LHM_STACK) return false;
+        fp_lhm_frame_t *f = &p->st[p->sp++];
+        memset(f, 0, sizeof(*f));
+        f->type = c == '{' ? 1 : 2;
+        f->expect_key = 1;
+        return true;
+    }
+    if (c == '}' || c == ']') {
+        if (p->sp <= 0) return false;
+        fp_lhm_frame_t *f = &p->st[p->sp - 1];
+        if ((c == '}') != (f->type == 1)) return false;
+        if (c == '}' && f->is_temp && f->text[0] && f->value[0] &&
+            p->nt < FP_LHM_MAX_TEMPS) {
+            fp_lhm_temp_t *t = &p->temps[p->nt++];
+            lhm_copy(t->name, sizeof(t->name), f->text);
+            lhm_copy(t->value, sizeof(t->value), f->value);
+            lhm_copy(t->id, sizeof(t->id), f->sid);
+        }
+        p->sp--;
+        if (p->sp > 0 && p->st[p->sp - 1].type == 1) p->st[p->sp - 1].expect_key = 1;
+        return true;
+    }
+    if (c == ':' || c == ',' || c == ' ' || c == '\n' || c == '\r' || c == '\t') return true;
+    if (p->sp > 0 && p->st[p->sp - 1].type == 1) p->st[p->sp - 1].expect_key = 1;
+    return true;
+}
+
+static bool lhm_put(char *out, size_t cap, int *pos, char c)
+{
+    if (*pos + 1 >= (int)cap) return false;
+    out[(*pos)++] = c;
+    return true;
+}
+
+static bool lhm_puts(char *out, size_t cap, int *pos, const char *s)
+{
+    while (*s) if (!lhm_put(out, cap, pos, *s++)) return false;
+    return true;
+}
+
+static bool lhm_json_str(char *out, size_t cap, int *pos, const char *s)
+{
+    if (!lhm_put(out, cap, pos, '"')) return false;
+    for (const unsigned char *p = (const unsigned char *)s; *p; ++p) {
+        unsigned char c = *p;
+        if (c == '"' || c == '\\') {
+            if (!lhm_put(out, cap, pos, '\\') || !lhm_put(out, cap, pos, (char)c)) return false;
+        } else if (c == '\n' || c == '\r' || c == '\t') {
+            if (!lhm_put(out, cap, pos, '\\') ||
+                !lhm_put(out, cap, pos, c == '\n' ? 'n' : c == '\r' ? 'r' : 't')) return false;
+        } else if (c < 0x20) {
+            char esc[8];
+            snprintf(esc, sizeof(esc), "\\u%04x", c);
+            if (!lhm_puts(out, cap, pos, esc)) return false;
+        } else if (!lhm_put(out, cap, pos, (char)c)) return false;
+    }
+    return lhm_put(out, cap, pos, '"');
+}
+
+static char *fp_lhm_build_json(fp_lhm_parser_t *p, int *out_len)
+{
+    char *out = malloc(FP_DATA_BODY_MAX + 1);
+    if (!out) return NULL;
+    int pos = 0;
+    bool ok = lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "{\"temps\":[");
+    for (int i = 0; ok && i < p->nt; ++i) {
+        if (i) ok = lhm_put(out, FP_DATA_BODY_MAX + 1, &pos, ',');
+        ok = ok && lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "{\"name\":") &&
+             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].name) &&
+             lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, ",\"value\":") &&
+             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].value) &&
+             lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, ",\"id\":") &&
+             lhm_json_str(out, FP_DATA_BODY_MAX + 1, &pos, p->temps[i].id) &&
+             lhm_put(out, FP_DATA_BODY_MAX + 1, &pos, '}');
+    }
+    ok = ok && lhm_puts(out, FP_DATA_BODY_MAX + 1, &pos, "]}");
+    if (!ok) {
+        free(out);
+        return NULL;
+    }
+    out[pos] = '\0';
+    *out_len = pos;
+    return out;
+}
+
+static bool fp_data_http_get_lhm(const fp_data_src_t *src, char **out, int *out_len)
+{
+    esp_http_client_config_t config = {
+        .url = src->url,
+        .timeout_ms = 10000,
+        .buffer_size = 1024,
+        .buffer_size_tx = 256,
+        .keep_alive_enable = false,
+        .crt_bundle_attach = esp_crt_bundle_attach,
+    };
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    fp_lhm_parser_t *p = calloc(1, sizeof(*p));
+    if (!client || !p) {
+        if (client) esp_http_client_cleanup(client);
+        free(p);
+        return false;
+    }
+    esp_http_client_set_header(client, "Accept", "application/json");
+    if (src->token[0] && src->header[0]) {
+        char hv[FP_DATA_TOKEN_MAX + FP_DATA_PREFIX_MAX];
+        snprintf(hv, sizeof(hv), "%s%s", src->prefix, src->token);
+        esp_http_client_set_header(client, src->header, hv);
+    }
+    esp_err_t err = esp_http_client_open(client, 0);
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "LHM data open: %s", esp_err_to_name(err));
+        esp_http_client_cleanup(client);
+        free(p);
+        return false;
+    }
+    esp_http_client_fetch_headers(client);
+    char chunk[768];
+    int total = 0;
+    bool parse_ok = true;
+    for (;;) {
+        int n = esp_http_client_read(client, chunk, sizeof(chunk));
+        if (n < 0) { parse_ok = false; break; }
+        if (n == 0) break;
+        total += n;
+        for (int i = 0; i < n && parse_ok; ++i)
+            if (!lhm_feed_char(p, chunk[i])) parse_ok = false;
+        if (!parse_ok) break;
+    }
+    int status = esp_http_client_get_status_code(client);
+    esp_http_client_close(client);
+    esp_http_client_cleanup(client);
+    bool complete = parse_ok && p->sp == 0 && !p->in_str;
+    char *body = NULL;
+    int len = 0;
+    if (status == 200 && total > 0 && complete) body = fp_lhm_build_json(p, &len);
+    ESP_LOGI(TAG, "LHM data: HTTP %d, %d bytes, %d temperatures -> %d bytes",
+             status, total, p->nt, len);
+    free(p);
+    if (!body) return false;
+    *out = body;
+    *out_len = len;
+    return true;
+}
+
 static void fp_data_task(void *arg)
 {
     (void)arg;
@@ -978,7 +1311,9 @@ static void fp_data_task(void *arg)
                 }
                 char *body = NULL;
                 int len = 0;
-                bool ok = fp_data_http_get(&src, &body, &len);
+                bool ok = src.format == FP_DATA_FORMAT_LHM_TEMPS
+                          ? fp_data_http_get_lhm(&src, &body, &len)
+                          : fp_data_http_get(&src, &body, &len);
                 jsmntok_t *toks = NULL;
                 int ntok = 0;
                 if (ok) {
@@ -1393,8 +1728,16 @@ void facepack_reload(void)
 
 bool facepack_active(void) { return s_active_ok; }
 const char *facepack_active_id(void) { return s_active.id; }
+uint8_t facepack_active_kind(void) { return s_active_ok ? s_active.kind : FP_KIND_UNSET; }
 uint16_t facepack_bg(void) { return s_active_ok ? s_active.bg : FP_BG; }
 bool facepack_uses_external(void) { return s_active_ok && s_active.uses_external; }
+
+const char *facepack_kind_name(uint8_t kind)
+{
+    if (kind == FACEPACK_KIND_APP) return "app";
+    if (kind == FACEPACK_KIND_WEATHER) return "weather";
+    return "clock";
+}
 
 void facepack_draw(void)
 {
@@ -1431,7 +1774,8 @@ int facepack_list(facepack_entry_t *out, int max_items)
                 memset(&out[n], 0, sizeof(out[n]));
                 snprintf(out[n].id, sizeof(out[n].id), "%s", tmp->id);
                 snprintf(out[n].name, sizeof(out[n].name), "%s", tmp->name);
-                out[n].miniapp = tmp->uses_external;
+                out[n].kind = tmp->kind;
+                out[n].miniapp = tmp->kind == FACEPACK_KIND_APP;
                 n++;
             }
             free(tmp);
@@ -1444,7 +1788,7 @@ int facepack_list(facepack_entry_t *out, int max_items)
 
 bool facepack_install_json(const char *json, size_t len, char *out_id, size_t idcap,
                            char *out_name, size_t namecap, bool *out_miniapp,
-                           char *err, size_t errcap)
+                           uint8_t *out_kind, char *err, size_t errcap)
 {
     if (err && errcap) err[0] = '\0';
     facepack_t *tmp = calloc(1, sizeof(*tmp));
@@ -1489,7 +1833,8 @@ bool facepack_install_json(const char *json, size_t len, char *out_id, size_t id
     }
     if (out_id && idcap) snprintf(out_id, idcap, "%s", tmp->id);
     if (out_name && namecap) snprintf(out_name, namecap, "%s", tmp->name);
-    if (out_miniapp) *out_miniapp = tmp->uses_external;
+    if (out_miniapp) *out_miniapp = tmp->kind == FACEPACK_KIND_APP;
+    if (out_kind) *out_kind = tmp->kind;
     ESP_LOGI(TAG, "installed face '%s' (%u bytes)", tmp->id, (unsigned)len);
     free(tmp);
     return true;

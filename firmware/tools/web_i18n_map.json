@@ -1534,5 +1534,141 @@
   "pt": "— clique em “Atualizar lista” —",
   "es": "- haga clic en \"Actualizar lista\" -",
   "it": "— fare clic su “Aggiorna elenco” —"
+ },
+ ", который показывает данные извне:": {
+  "en": "which shows data from outside:",
+  "de": "welches Daten von außen zeigt:",
+  "fr": "qui montre des données de l'extérieur :",
+  "pt": "que mostra dados de fora:",
+  "es": "que muestra datos del exterior:",
+  "it": "che mostra i dati dall'esterno:"
+ },
+ ". Выбранный пакет рисуется на экране «Погода» вместо встроенной погоды. Файлы загружаются во вкладке «Миниаппы».": {
+  "en": ". The selected package is drawn on the Weather screen instead of the built-in weather. Files are uploaded in the “Miniapps” tab.",
+  "de": ". Das ausgewählte Paket wird anstelle des integrierten Wetters auf dem Wetterbildschirm angezeigt. Dateien werden im Reiter „Miniapps“ hochgeladen.",
+  "fr": ". Le forfait sélectionné est dessiné sur l'écran Météo au lieu de la météo intégrée. Les fichiers sont téléchargés dans l'onglet « Miniapps ».",
+  "pt": ". O pacote selecionado é desenhado na tela Clima em vez do clima integrado. Os arquivos são carregados na aba “Miniapps”.",
+  "es": ". El paquete seleccionado se dibuja en la pantalla Clima en lugar del clima incorporado. Los archivos se cargan en la pestaña \"Miniapps\".",
+  "it": ". Il pacchetto selezionato viene disegnato nella schermata Meteo invece che nel meteo integrato. I file vengono caricati nella scheda \"Miniapp\"."
+ },
+ ". Загрузка — во вкладке «Миниаппы».": {
+  "en": ". Download - in the “Miniapps” tab.",
+  "de": ". Herunterladen – im Reiter „Miniapps“.",
+  "fr": ". Télécharger - dans l'onglet « Mini-applications ».",
+  "pt": ". Download - na aba “Miniapps”.",
+  "es": ". Descargar - en la pestaña \"Miniaplicaciones\".",
+  "it": ". Scarica - nella scheda \"Miniapp\"."
+ },
+ ": внешние данные → app, иначе clock.": {
+  "en": ": external data → app, otherwise clock.",
+  "de": ": externe Daten → App, sonst Uhr.",
+  "fr": ": données externes → application, sinon horloge.",
+  "pt": ": dados externos → aplicativo, caso contrário, relógio.",
+  "es": ": datos externos → aplicación, en caso contrario reloj.",
+  "it": ": dati esterni → app, altrimenti orologio."
+ },
+ "; пакет появится в своём разделе. Без поля": {
+  "en": "; The package will appear in its own section. No field",
+  "de": "; Das Paket wird in einem eigenen Abschnitt angezeigt. Kein Feld",
+  "fr": "; Le package apparaîtra dans sa propre section. Aucun champ",
+  "pt": "; O pacote aparecerá em sua própria seção. Nenhum campo",
+  "es": "; El paquete aparecerá en su propia sección. Sin campo",
+  "it": "; Il pacchetto apparirà nella sua sezione. Nessun campo"
+ },
+ "JSON-погода": {
+  "en": "JSON weather",
+  "de": "JSON-Wetter",
+  "fr": "Météo JSON",
+  "pt": "Clima JSON",
+  "es": "Tiempo JSON",
+  "it": "Meteo JSON"
+ },
+ "JSON-погоды пока нет.": {
+  "en": "There is no JSON weather yet.",
+  "de": "Es gibt noch kein JSON-Wetter.",
+  "fr": "Il n’y a pas encore de météo JSON.",
+  "pt": "Ainda não há clima JSON.",
+  "es": "Aún no hay clima JSON.",
+  "it": "Non c'è ancora il tempo JSON."
+ },
+ "Все JSON-пакеты загружаются здесь. Тип задаётся в файле полем": {
+  "en": "All JSON packages are downloaded here. The type is specified in the file by the field",
+  "de": "Alle JSON-Pakete können hier heruntergeladen werden. Der Typ wird in der Datei durch das Feld angegeben",
+  "fr": "Tous les packages JSON sont téléchargés ici. Le type est précisé dans le fichier par le champ",
+  "pt": "Todos os pacotes JSON são baixados aqui. O tipo é especificado no arquivo pelo campo",
+  "es": "Todos los paquetes JSON se descargan aquí. El tipo se especifica en el archivo mediante el campo.",
+  "it": "Tutti i pacchetti JSON vengono scaricati qui. Il tipo è specificato nel file dal campo"
+ },
+ "Встроенная (Open-Meteo)": {
+  "en": "Built-in (Open-Meteo)",
+  "de": "Eingebaut (Open-Meteo)",
+  "fr": "Intégré (Open-Meteo)",
+  "pt": "Integrado (Open-Meteo)",
+  "es": "Incorporado (Open-Meteo)",
+  "it": "Integrato (Open-Meteo)"
+ },
+ "Миниапп — JSON-пакет с": {
+  "en": "Miniapp - JSON package with",
+  "de": "Miniapp – JSON-Paket mit",
+  "fr": "Miniapp - Package JSON avec",
+  "pt": "Miniapp - pacote JSON com",
+  "es": "Miniaplicación: paquete JSON con",
+  "it": "Miniapp: pacchetto JSON con"
+ },
+ "Пакет погоды": {
+  "en": "Weather package",
+  "de": "Wetterpaket",
+  "fr": "Forfait Météo",
+  "pt": "Pacote meteorológico",
+  "es": "Paquete meteorológico",
+  "it": "Pacchetto meteo"
+ },
+ "Пакет погоды сохранён.": {
+  "en": "The weather package is saved.",
+  "de": "Das Wetterpaket wird gespeichert.",
+  "fr": "Le forfait météo est enregistré.",
+  "pt": "O pacote meteorológico é salvo.",
+  "es": "El paquete meteorológico se guarda.",
+  "it": "Il pacchetto meteo viene salvato."
+ },
+ "Пакеты с": {
+  "en": "Packages with",
+  "de": "Pakete mit",
+  "fr": "Forfaits avec",
+  "pt": "Pacotes com",
+  "es": "Paquetes con",
+  "it": "Pacchetti con"
+ },
+ "Погода:": {
+  "en": "Weather:",
+  "de": "Wetter:",
+  "fr": "Météo :",
+  "pt": "Tempo:",
+  "es": "Clima:",
+  "it": "Tempo:"
+ },
+ "Установить": {
+  "en": "Install",
+  "de": "Installieren",
+  "fr": "Installer",
+  "pt": "Instalar",
+  "es": "Instalar",
+  "it": "Installa"
+ },
+ "Установить JSON-пакет": {
+  "en": "Install JSON package",
+  "de": "JSON-Paket installieren",
+  "fr": "Installer le package JSON",
+  "pt": "Instale o pacote JSON",
+  "es": "Instalar el paquete JSON",
+  "it": "Installa il pacchetto JSON"
+ },
+ "Установленные JSON-пакеты с": {
+  "en": "Installed JSON packages with",
+  "de": "Installierte JSON-Pakete mit",
+  "fr": "Packages JSON installés avec",
+  "pt": "Pacotes JSON instalados com",
+  "es": "Paquetes JSON instalados con",
+  "it": "Pacchetti JSON installati con"
  }
 }

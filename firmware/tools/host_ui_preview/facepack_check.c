@@ -78,6 +78,7 @@ static void path_tests(void)
     bool parsed = fp_parse(table_src, strlen(table_src), &fpk, err, sizeof(err));
     bool tok_ok = parsed && fpk.data_url[0] && strcmp(fpk.data_token, "tok") == 0 &&
                   fpk.data_refresh_s == 60 && fpk.uses_external &&
+                  fpk.kind == FACEPACK_KIND_APP &&
                   fpk.n_layers == 1 && fpk.layers[0].type == FP_TABLE &&
                   fpk.layers[0].rows == 2 && fpk.layers[0].row_h == 22;
     char ex[128] = "";
@@ -89,6 +90,60 @@ static void path_tests(void)
     tok_ok = tok_ok && strcmp(ex, "B RUB") == 0;
     printf("table/data parse tests: %s (err=%s out=%s)\n", tok_ok ? "OK" : "FAIL", err, ex);
     if (!tok_ok) exit(1);
+}
+
+static bool lhm_tests(const char *path)
+{
+    FILE *f = fopen(path, "rb");
+    if (!f) return false;
+    fseek(f, 0, SEEK_END);
+    long len = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    char *raw = malloc((size_t)len + 1);
+    if (!raw) { fclose(f); return false; }
+    fread(raw, 1, (size_t)len, f);
+    raw[len] = '\0';
+    fclose(f);
+
+    fp_lhm_parser_t *lp = calloc(1, sizeof(*lp));
+    if (!lp) { free(raw); return false; }
+    bool ok = true;
+    for (long i = 0; i < len && ok; ++i) ok = lhm_feed_char(lp, raw[i]);
+    ok = ok && lp->sp == 0 && !lp->in_str && lp->nt == 15;
+    int compact_len = 0;
+    char *compact = ok ? fp_lhm_build_json(lp, &compact_len) : NULL;
+    ok = ok && compact != NULL;
+    if (ok) {
+        jsmntok_t *toks = calloc(FP_DATA_TOKENS, sizeof(*toks));
+        if (!toks) ok = false;
+        else {
+            jsmn_parser jp;
+            jsmn_init(&jp);
+            int n = jsmn_parse(&jp, compact, (size_t)compact_len, toks, FP_DATA_TOKENS);
+            ok = n > 0;
+            s_data_body = compact;
+            s_data_toks = toks;
+            s_data_ntok = n;
+            s_data_lock = (SemaphoreHandle_t)1;
+            char nm[80] = "", v[80] = "";
+            ok = ok && fp_json_array_count("temps") == 15;
+            ok = ok && fp_json_get("temps[4].name", nm, sizeof(nm)) &&
+                 strcmp(nm, "Core (Tctl/Tdie)") == 0;
+            ok = ok && fp_json_get("temps[4].value", v, sizeof(v)) &&
+                 strcmp(v, "48,0 °C") == 0;
+            printf("LHM stream/compact tests: %s (temps=%d, compact=%d bytes, name=%s, value=%s)\n",
+                   ok ? "OK" : "FAIL", lp->nt, compact_len, nm, v);
+            free(toks);
+            s_data_toks = NULL;
+            s_data_body = NULL;
+        }
+    } else {
+        printf("LHM stream/compact tests: FAIL (temps=%d)\n", lp->nt);
+    }
+    free(compact);
+    free(lp);
+    free(raw);
+    return ok;
 }
 
 int main(int argc, char **argv)
@@ -110,11 +165,13 @@ int main(int argc, char **argv)
     char err[128] = "";
     bool ok = fp_parse(buf, (size_t)len, p, err, sizeof(err));
     printf("%s: %s", argv[1], ok ? "OK" : "FAIL");
-    if (ok) printf(" id=%s name=%s layers=%u external=%d", p->id, p->name,
+    if (ok) printf(" id=%s kind=%s name=%s layers=%u external=%d", p->id,
+                   facepack_kind_name(p->kind), p->name,
                    (unsigned)p->n_layers, (int)p->uses_external);
     else printf(" error=%s", err);
     printf("\n");
     free(p);
     free(buf);
+    if (ok && argc >= 3) ok = lhm_tests(argv[2]);
     return ok ? 0 : 1;
 }

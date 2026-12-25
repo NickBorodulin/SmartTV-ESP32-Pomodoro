@@ -204,7 +204,7 @@ static esp_err_t info_get_handler(httpd_req_t *req)
     pos = append_json(json, sizeof(json), pos,
                       ",\"brightness\":%u,\"work\":%u,\"short\":%u,\"long\":%u,"
                       "\"long_every\":%u,\"auto_start\":%u,\"goal\":%u,"
-                      "\"face_id\":\"%s\",\"night_on\":%u,\"night_start\":%u,\"night_end\":%u,"
+                      "\"face_id\":\"%s\",\"weather_face_id\":\"%s\",\"night_on\":%u,\"night_start\":%u,\"night_end\":%u,"
                       "\"night_brightness\":%u,\"weather_on\":%u,"
                       "\"activity\":%u,\"language\":%u,\"hour12\":%u,\"focus_hide\":%u,"
                       "\"boot_screen\":%u,"
@@ -221,6 +221,7 @@ static esp_err_t info_get_handler(httpd_req_t *req)
                       (unsigned)g_settings.auto_start,
                       (unsigned)g_settings.daily_goal,
                       g_settings.face_id,
+                      g_settings.weather_face_id,
                       (unsigned)g_settings.night_on,
                       (unsigned)g_settings.night_start,
                       (unsigned)g_settings.night_end,
@@ -629,19 +630,19 @@ static esp_err_t face_post_handler(httpd_req_t *req)
         facepack_entry_t list[20];
         int n = facepack_list(list, 20);
         bool found = false;
-        bool is_miniapp = false;
+        uint8_t kind = FACEPACK_KIND_CLOCK;
         for (int i = 0; i < n; ++i) {
             if (strcmp(list[i].id, value) == 0) {
                 found = true;
-                is_miniapp = list[i].miniapp;
+                kind = list[i].kind;
                 break;
             }
         }
         if (!found) {
             return send_error(req, "404 Not Found", "face is not installed");
         }
-        if (is_miniapp) {
-            return send_error(req, "400 Bad Request", "miniapp is not a clock face");
+        if (kind != FACEPACK_KIND_CLOCK) {
+            return send_error(req, "400 Bad Request", "package is not a clock face");
         }
     }
     snprintf(g_settings.face_id, sizeof(g_settings.face_id), "%s", value);
@@ -660,9 +661,9 @@ static esp_err_t faces_get_handler(httpd_req_t *req)
                        "{\"ok\":true,\"active\":\"%s\",\"faces\":[",
                        g_settings.face_id);
     pos = append_json(json, sizeof(json), pos,
-                      "{\"id\":\"classic\",\"name\":\"Classic\",\"builtin\":true,\"miniapp\":false},"
-                      "{\"id\":\"neon\",\"name\":\"Neon\",\"builtin\":true,\"miniapp\":false},"
-                      "{\"id\":\"flip\",\"name\":\"Flip\",\"builtin\":true,\"miniapp\":false}");
+                      "{\"id\":\"classic\",\"name\":\"Classic\",\"kind\":\"clock\",\"miniapp\":false,\"builtin\":true},"
+                      "{\"id\":\"neon\",\"name\":\"Neon\",\"kind\":\"clock\",\"miniapp\":false,\"builtin\":true},"
+                      "{\"id\":\"flip\",\"name\":\"Flip\",\"kind\":\"clock\",\"miniapp\":false,\"builtin\":true}");
     facepack_entry_t list[20];
     int n = facepack_list(list, 20);
     for (int i = 0; i < n; ++i) {
@@ -670,8 +671,9 @@ static esp_err_t faces_get_handler(httpd_req_t *req)
         json_escape(id, sizeof(id), list[i].id);
         json_escape(name, sizeof(name), list[i].name);
         pos = append_json(json, sizeof(json), pos,
-                          ",{\"id\":\"%s\",\"name\":\"%s\",\"builtin\":false,\"miniapp\":%s}",
-                          id, name, list[i].miniapp ? "true" : "false");
+                          ",{\"id\":\"%s\",\"name\":\"%s\",\"kind\":\"%s\",\"miniapp\":%s,\"builtin\":false}",
+                          id, name, facepack_kind_name(list[i].kind),
+                          list[i].miniapp ? "true" : "false");
     }
     pos = append_json(json, sizeof(json), pos, "]}");
     if (pos < 0) return send_error(req, "500 Internal Server Error", "faces json overflow");
@@ -706,19 +708,30 @@ static esp_err_t face_install_post_handler(httpd_req_t *req)
     }
     char id[FACEPACK_MAX_ID], name[40], err[128];
     bool miniapp = false;
+    uint8_t kind = FACEPACK_KIND_CLOCK;
     bool ok = facepack_install_json(body, len, id, sizeof(id), name, sizeof(name),
-                                    &miniapp, err, sizeof(err));
+                                    &miniapp, &kind, err, sizeof(err));
     free(body);
     if (!ok) {
         return send_error(req, "400 Bad Request", err);
     }
+    bool save = false;
+    if (kind != FACEPACK_KIND_CLOCK && strcmp(g_settings.face_id, id) == 0) {
+        snprintf(g_settings.face_id, sizeof(g_settings.face_id), "%s", "classic");
+        save = true;
+    }
+    if (kind != FACEPACK_KIND_WEATHER && strcmp(g_settings.weather_face_id, id) == 0) {
+        g_settings.weather_face_id[0] = '\0';
+        save = true;
+    }
+    if (save) settings_save();
     facepack_reload();
     char esc[160];
     json_escape(esc, sizeof(esc), name);
     char reply[320];
     snprintf(reply, sizeof(reply),
-             "{\"ok\":true,\"id\":\"%s\",\"name\":\"%s\",\"miniapp\":%s}",
-             id, esc, miniapp ? "true" : "false");
+             "{\"ok\":true,\"id\":\"%s\",\"name\":\"%s\",\"kind\":\"%s\",\"miniapp\":%s}",
+             id, esc, facepack_kind_name(kind), miniapp ? "true" : "false");
     return send_json(req, "200 OK", reply);
 }
 
@@ -738,7 +751,47 @@ static esp_err_t face_delete_post_handler(httpd_req_t *req)
         snprintf(g_settings.face_id, sizeof(g_settings.face_id), "classic");
         settings_save();
     }
+    if (strcmp(g_settings.weather_face_id, id) == 0) {
+        g_settings.weather_face_id[0] = '\0';
+        settings_save();
+    }
     facepack_reload();
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t weather_face_post_handler(httpd_req_t *req)
+{
+    char value[FACEPACK_MAX_ID];
+    if (!query_get(req, "value", value, sizeof(value))) {
+        return send_error(req, "400 Bad Request", "weather face id is required");
+    }
+    if (strcmp(value, "builtin") == 0) value[0] = '\0';
+    if (value[0]) {
+        if (!facepack_valid_id(value)) {
+            return send_error(req, "400 Bad Request", "invalid weather face id");
+        }
+        facepack_entry_t list[20];
+        int n = facepack_list(list, 20);
+        bool found = false;
+        uint8_t kind = FACEPACK_KIND_CLOCK;
+        for (int i = 0; i < n; ++i) {
+            if (strcmp(list[i].id, value) == 0) {
+                found = true;
+                kind = list[i].kind;
+                break;
+            }
+        }
+        if (!found) return send_error(req, "404 Not Found", "weather face is not installed");
+        if (kind != FACEPACK_KIND_WEATHER) {
+            return send_error(req, "400 Bad Request", "package is not a weather face");
+        }
+    }
+    snprintf(g_settings.weather_face_id, sizeof(g_settings.weather_face_id), "%s", value);
+    if (!settings_save()) {
+        return send_error(req, "500 Internal Server Error", "could not save weather face");
+    }
+    facepack_reload();
+    ESP_LOGI(TAG, "weather face: %s", value[0] ? value : "builtin");
     return send_json(req, "200 OK", "{\"ok\":true}");
 }
 
@@ -1027,6 +1080,7 @@ int web_start(void)
     register_uri("/api/faces", HTTP_GET, faces_get_handler);
     register_uri("/api/face-install", HTTP_POST, face_install_post_handler);
     register_uri("/api/face-delete", HTTP_POST, face_delete_post_handler);
+    register_uri("/api/weather-face", HTTP_POST, weather_face_post_handler);
     register_uri("/api/language", HTTP_POST, language_post_handler);
     register_uri("/api/clock-prefs", HTTP_POST, clock_prefs_post_handler);
     register_uri("/api/screen-order", HTTP_POST, screen_order_post_handler);

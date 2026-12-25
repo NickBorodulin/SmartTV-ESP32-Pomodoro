@@ -2,6 +2,7 @@
   "format": 1,
   "author": "davicorrea0",
   "id": "terminal",
+  "kind": "clock",
   "name": "Terminal",
   "desc": "O relógio como uma sessão de terminal, em verde fósforo",
   "name_en": "Terminal",

@@ -34,6 +34,7 @@ typedef struct {
     int32_t weather_lat_e4;   /* latitude * 10000 */
     int32_t weather_lon_e4;   /* longitude * 10000 */
     char weather_city[40];    /* last selected/searched city */
+    char weather_face_id[24]; /* JSON weather package id; empty = built-in */
 } pomo_settings_t;
 
 extern pomo_settings_t g_settings;

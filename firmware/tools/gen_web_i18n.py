@@ -142,8 +142,10 @@ def main():
     block = (BEGIN + "\nconst WEB_I18N=" + json.dumps(by_lang, ensure_ascii=False,
              separators=(",", ":")) + ";\n" + END)
 
-    html = clean.replace("<script>\nconst $=", "<script>\n" + block + "\nconst $=", 1)
-    if BEGIN not in html:
+    html, inserted = re.subn(r"<script>\s*const \$=",
+                             lambda _m: "<script>\n" + block + "\nconst $=",
+                             clean, count=1)
+    if inserted != 1:
         raise SystemExit("could not find the script insertion point")
     HTML.write_text(html, encoding="utf-8", newline="\n")
     print("sources=%d embedded=%d" % (len(sources), sum(len(v) for v in by_lang.values())))

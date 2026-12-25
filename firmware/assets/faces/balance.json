@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "balance",
+  "kind": "app",
   "name": "Баланс",
   "author": "Pomodoro",
   "desc": "Account balance miniapp. POST balance, currency and updated to /api/apps/data with a TTL.",

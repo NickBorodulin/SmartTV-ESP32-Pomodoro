@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "demo-neon",
+  "kind": "clock",
   "name": "Demo Neon (JSON)",
   "author": "Pomodoro",
   "desc": "Example JSON clock face: time, date, weather, IP and focus count.",

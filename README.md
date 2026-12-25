@@ -10,7 +10,46 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.9.3 (2026-12-25)
+## Current version — v0.10.0 (2026-12-26)
+
+What's new in 0.10.0:
+
+- **JSON packages now declare their kind.** Add top-level
+  `"kind": "clock" | "app" | "weather"`. Packages without `kind` keep the
+  old inference: external data → `app`, otherwise → `clock`. `/api/faces`
+  and `/api/face-install` return `kind`.
+- **Each kind is shown in its own web section.** "Clock" lists `clock`
+  packages; "Mini apps" lists `app` packages and keeps their order
+  controls; "Weather" lists `weather` packages. A new selector on the
+  Weather tab chooses built-in Open-Meteo or a JSON weather package
+  (`POST /api/weather-face?value=<id>` or `builtin`, persisted as
+  `weather_face_id`).
+- **There is now one upload location — the Mini apps tab.** The Clock
+  and Weather sections show their installed packages (show/delete), but
+  have no file picker. The single upload card says to set `kind` in the
+  JSON. A package pops up in the matching section.
+- **A JSON weather package is drawn on the Weather screen** with normal
+  facepack tokens such as `{TEMP}`, `{WX}`, `{HUM}`. If it is missing or
+  has the wrong kind, the built-in Open-Meteo screen is used.
+- **New built-in mini-app "PC Temperatures" (`temps`)** reads
+  LibreHardwareMonitor JSON from
+  `http://192.168.50.176:8085/data.json` and shows all temperature
+  sensors in a table. This LHM tree is ~73 KB and does not fit in the
+  ESP32 heap as a raw document, so `data.format: "lhm-temps"` uses a
+  streaming extractor: it keeps Text/Value/SensorId of every Temperature
+  node and produces a compact `{"temps":[{"name","value","id"},...]}`.
+  The `temps.json` miniapp shows 15 rows with 12 px row height and
+  refreshes every 10 seconds. The minimum `data.refresh` is now 5 s,
+  and a table can have up to 16 rows.
+- The current PC returns 15 temperatures: motherboard sensors,
+  Core (Tctl/Tdie), GPU Core, GPU Memory Junction, NVMe and two HDDs.
+  The miniapp file is `firmware/assets/faces/temps.json` and is seeded
+  automatically by OTA. If the PC IP changes, edit `data.url` in that
+  JSON and upload it again.
+- v0.9.2 remains withdrawn (80 MHz SPI killed the display); v0.10.0
+  keeps the working 40 MHz clock and all v0.9.3 fixes.
+
+## What was in v0.9.3 (2026-12-25)
 
 > **v0.9.2 is withdrawn — do not flash it.** Raising the display SPI clock
 > to 80 MHz failed on hardware: the screen went dark and did not come back.
@@ -404,15 +443,15 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.9.3 (OTA, without cable)
+### How to update to v0.10.0 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.9.3-ota.bin`](dist/pomodoro-0.9.3-ota.bin)
-   (1,370,832 bytes) and click “Update”.
-3. After rebooting, the version should become `0.9.3`; HTML, `demo-neon`
-   and a new mini-application “Balance”
-   will be updated automatically, the demo mini-app and settings will be saved.
+   [`dist/pomodoro-0.10.0-ota.bin`](dist/pomodoro-0.10.0-ota.bin)
+   (1,383,696 bytes) and click “Update”.
+3. After rebooting, the version should become `0.10.0`; HTML and the
+   built-in JSON packages, including the new “PC Temperatures”, are
+   updated automatically. Settings and installed packages are preserved.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
    city, click “Find”, select the result. Switches °C/°F and
    “Rain warnings” are saved immediately.
@@ -423,13 +462,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.9.3-ota.bin`](dist/pomodoro-0.9.3-ota.bin) | app image for OTA (1,370,832 bytes) |
-| [`dist/pomodoro-0.9.3-factory.bin`](dist/pomodoro-0.9.3-factory.bin) | full image for flashing cable with 0x0 (1,436,368 bytes) |
+| [`dist/pomodoro-0.10.0-ota.bin`](dist/pomodoro-0.10.0-ota.bin) | app image for OTA (1,383,696 bytes) |
+| [`dist/pomodoro-0.10.0-factory.bin`](dist/pomodoro-0.10.0-factory.bin) | full image for flashing cable with 0x0 (1,449,232 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.9.3: `532eb37c991da76910507607ceeae3fd530cd14462ef40504fe34770ef6f4e23`
+SHA-256 OTA v0.10.0: `c28acd5826318ef536c5204c6644a5f4aa9108ad8e0c4a6b9b531bb9aec433e9`
 
-`dist/` also contains images v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 
