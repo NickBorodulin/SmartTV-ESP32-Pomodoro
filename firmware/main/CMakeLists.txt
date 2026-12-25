@@ -1,0 +1,19 @@
+idf_component_register(
+    SRCS
+        "main.c"
+        "display.c"
+        "wifi.c"
+        "web.cpp"
+        "storage.c"
+        "touch.c"
+        "settings.c"
+        "pomodoro.c"
+        "captive.c"
+        "weather.c"
+        "facepack.c"
+        "appdata.c"
+        "i18n.c"
+        "flip_face.c"
+        "assets_bootstrap.cpp"
+    INCLUDE_DIRS "."
+)

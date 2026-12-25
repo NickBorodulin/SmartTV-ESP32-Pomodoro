@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "demo-neon",
+  "name": "Demo Neon (JSON)",
+  "author": "Pomodoro",
+  "desc": "Example JSON clock face: time, date, weather, IP and focus count.",
+  "bg": "#0d1117",
+  "layers": [
+    {"type": "rect", "x": 14, "y": 14, "w": 212, "h": 212, "r": 18, "color": "#111a24", "stroke": "#2a3c50"},
+    {"type": "rect", "x": 30, "y": 30, "w": 180, "h": 3, "r": 1, "color": "accent"},
+    {"type": "text", "x": 120, "y": 44, "font": "pixel", "size": 2, "align": "center", "color": "accent", "text": "POMODORO"},
+    {"type": "text", "x": 120, "y": 86, "font": "pixel", "size": 5, "align": "center", "color": "#5ff0e0", "text": "{HH}:{MM}"},
+    {"type": "text", "x": 120, "y": 146, "font": "pixel", "size": 2, "align": "center", "color": "muted", "text": "{DD}.{MO}.{YYYY}"},
+    {"type": "text", "x": 120, "y": 172, "font": "pixel", "size": 1, "align": "center", "color": "text", "when": "weather", "text": "{TEMP}°{UNIT} {WX}  H:{TMAX} L:{TMIN}"},
+    {"type": "text", "x": 120, "y": 188, "font": "pixel", "size": 1, "align": "center", "color": "muted", "text": "{IP}"},
+    {"type": "text", "x": 120, "y": 206, "font": "pixel", "size": 1, "align": "center", "color": "#ffd166", "text": "FOCOS {FOCOS} / {META}   STREAK {STREAK}"}
+  ]
+}

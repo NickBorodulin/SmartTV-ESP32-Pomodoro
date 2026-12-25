@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "balance",
+  "name": "Баланс",
+  "author": "Pomodoro",
+  "desc": "Account balance miniapp. POST balance, currency and updated to /api/apps/data with a TTL.",
+  "bg": "#061a28",
+  "layers": [
+    {"type": "rect", "x": 8, "y": 8, "w": 224, "h": 224, "r": 18, "color": "#0d3342"},
+    {"type": "rect", "x": 28, "y": 74, "w": 184, "h": 96, "r": 14, "color": "#123e4f"},
+    {"type": "text", "x": 120, "y": 22, "font": "pixel", "size": 2, "color": "accent", "align": "center", "text": "БАЛАНС"},
+    {"type": "text", "x": 120, "y": 86, "font": "pixel", "size": 4, "color": "text", "align": "center", "text": "{x.balance}"},
+    {"type": "text", "x": 120, "y": 134, "font": "pixel", "size": 2, "color": "accent", "align": "center", "text": "{x.currency}"},
+    {"type": "text", "x": 120, "y": 180, "font": "pixel", "size": 1, "color": "muted", "align": "center", "text": "{x.updated}"},
+    {"type": "text", "x": 24, "y": 212, "font": "pixel", "size": 1, "color": "muted", "text": "{HH}:{MM}"},
+    {"type": "text", "x": 216, "y": 212, "font": "pixel", "size": 1, "color": "muted", "align": "right", "text": "v{VER}"}
+  ]
+}

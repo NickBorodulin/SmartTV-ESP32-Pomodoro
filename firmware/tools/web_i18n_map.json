@@ -1,0 +1,1538 @@
+{
+ "(годно ещё": {
+  "en": "(still good",
+  "de": "(Immer noch gut",
+  "fr": "(toujours bon",
+  "pt": "(ainda bom",
+  "es": "(todavía bueno",
+  "it": "(comunque buono"
+ },
+ "(миниапп)": {
+  "en": "(miniapp)",
+  "de": "(Miniapp)",
+  "fr": "(mini-application)",
+  "pt": "(miniaplicativo)",
+  "es": "(miniaplicación)",
+  "it": "(miniapp)"
+ },
+ "(не заводской образ). Часы запишут его в запасной слот и сами перезагрузятся. Если новый код не запустится, загрузчик вернёт предыдущую версию.": {
+  "en": "(not factory image). The watch will write it to a spare slot and reboot itself. If the new code does not run, the bootloader will revert to the previous version.",
+  "de": "(kein Werksbild). Die Uhr schreibt es in einen freien Steckplatz und startet sich neu. Wenn der neue Code nicht ausgeführt wird, kehrt der Bootloader zur vorherigen Version zurück.",
+  "fr": "(pas d'image d'usine). La montre l'écrira sur un emplacement libre et redémarrera d'elle-même. Si le nouveau code ne s'exécute pas, le chargeur de démarrage reviendra à la version précédente.",
+  "pt": "(não imagem de fábrica). O relógio irá gravá-lo em um slot sobressalente e reinicializar-se. Se o novo código não for executado, o bootloader reverterá para a versão anterior.",
+  "es": "(no imagen de fábrica). El reloj lo escribirá en una ranura libre y se reiniciará. Si el nuevo código no se ejecuta, el gestor de arranque volverá a la versión anterior.",
+  "it": "(non immagine di fabbrica). L'orologio lo scriverà in uno slot libero e si riavvierà automaticamente. Se il nuovo codice non viene eseguito, il bootloader tornerà alla versione precedente."
+ },
+ "(пароль": {
+  "en": "(password",
+  "de": "(Passwort",
+  "fr": "(mot de passe",
+  "pt": "(senha",
+  "es": "(contraseña",
+  "it": "(parola d'ordine"
+ },
+ "). После подключения телефон обычно сам открывает эту страницу; если нет — открой": {
+  "en": "). Once connected, the phone usually opens this page on its own; if not, open it",
+  "de": "). Sobald die Verbindung hergestellt ist, öffnet das Telefon diese Seite normalerweise von selbst; Wenn nicht, öffnen Sie es",
+  "fr": "). Une fois connecté, le téléphone ouvre généralement cette page tout seul ; sinon, ouvre-le",
+  "pt": "). Uma vez conectado, o telefone geralmente abre esta página sozinho; se não, abra-o",
+  "es": "). Una vez conectado, el teléfono suele abrir esta página por sí solo; si no, ábrelo",
+  "it": "). Una volta connesso, il telefono solitamente apre questa pagina da solo; in caso contrario, aprilo"
+ },
+ ", а на экране появится QR.": {
+  "en": ", and a QR will appear on the screen.",
+  "de": ", und ein QR erscheint auf dem Bildschirm.",
+  "fr": ", et un QR apparaîtra sur l'écran.",
+  "pt": ", e um QR aparecerá na tela.",
+  "es": ", y aparecerá un QR en la pantalla.",
+  "it": "e sullo schermo apparirà un QR."
+ },
+ ", дата,": {
+  "en": ", date,",
+  "de": ", Datum,",
+  "fr": ", date,",
+  "pt": ", data,",
+  "es": ", fecha,",
+  "it": ", data,"
+ },
+ ". Погода обновится в фоне.": {
+  "en": ". The weather will update in the background.",
+  "de": ". Das Wetter wird im Hintergrund aktualisiert.",
+  "fr": ". La météo sera mise à jour en arrière-plan.",
+  "pt": ". O clima será atualizado em segundo plano.",
+  "es": ". El clima se actualizará en segundo plano.",
+  "it": ". Il meteo si aggiornerà in background."
+ },
+ "12-часовой формат времени в Flip": {
+  "en": "12 hour time format in Flip",
+  "de": "12-Stunden-Zeitformat in Flip",
+  "fr": "Format horaire de 12 heures dans Flip",
+  "pt": "Formato de 12 horas no Flip",
+  "es": "Formato de hora de 12 horas en Flip",
+  "it": "Formato orario 12 ore in Flip"
+ },
+ "; токены": {
+  "en": "; tokens",
+  "de": "; Token",
+  "fr": "; jetons",
+  "pt": "; fichas",
+  "es": "; fichas",
+  "it": "; gettoni"
+ },
+ "; шрифт": {
+  "en": "; font",
+  "de": "; Schriftart",
+  "fr": "; police de caractère",
+  "pt": "; fonte",
+  "es": "; fuente",
+  "it": "; carattere"
+ },
+ "JSON-циферблаты": {
+  "en": "JSON watch faces",
+  "de": "JSON-Zifferblätter",
+  "fr": "Cadrans JSON",
+  "pt": "Mostradores de relógio JSON",
+  "es": "Caras de reloj JSON",
+  "it": "Quadranti JSON"
+ },
+ "°C — Цельсий": {
+  "en": "°C — Celsius",
+  "de": "°C – Celsius",
+  "fr": "°C — Celsius",
+  "pt": "°C – Celsius",
+  "es": "°C — Celsius",
+  "it": "°C — Celsius"
+ },
+ "°F — Фаренгейт": {
+  "en": "°F — Fahrenheit",
+  "de": "°F – Fahrenheit",
+  "fr": "°F — Fahrenheit",
+  "pt": "°F – Fahrenheit",
+  "es": "°F—Fahrenheit",
+  "it": "°F: Fahrenheit"
+ },
+ "· OTA без пароля, только для доверенной сети": {
+  "en": "· OTA without password, only for trusted network",
+  "de": "· OTA ohne Passwort, nur für vertrauenswürdige Netzwerke",
+  "fr": "· OTA sans mot de passe, uniquement pour les réseaux de confiance",
+  "pt": "· OTA sem senha, apenas para rede confiável",
+  "es": "· OTA sin contraseña, sólo para red confiable",
+  "it": "· OTA senza password, solo per reti affidabili"
+ },
+ "· дождь возможен": {
+  "en": "· possible rain",
+  "de": "· möglicher Regen",
+  "fr": "· pluie possible",
+  "pt": "· possível chuva",
+  "es": "· posible lluvia",
+  "it": "· possibile pioggia"
+ },
+ "· пауза": {
+  "en": "· pause",
+  "de": "· Pause",
+  "fr": "· pause",
+  "pt": "· pausar",
+  "es": "· pausa",
+  "it": "· pausa"
+ },
+ "· подключения нет": {
+  "en": "· no connection",
+  "de": "· keine Verbindung",
+  "fr": "· pas de connexion",
+  "pt": "· sem conexão",
+  "es": "· sin conexión",
+  "it": "· nessuna connessione"
+ },
+ "· сегодня": {
+  "en": "· today",
+  "de": "· heute",
+  "fr": "· aujourd'hui",
+  "pt": "· hoje",
+  "es": "· hoy",
+  "it": "· oggi"
+ },
+ "· следующий": {
+  "en": "· next",
+  "de": "· weiter",
+  "fr": "· suivant",
+  "pt": "· próximo",
+  "es": "· siguiente",
+  "it": "· successivo"
+ },
+ "· слот": {
+  "en": "· slot",
+  "de": "· Steckplatz",
+  "fr": "· emplacement",
+  "pt": "· slot",
+  "es": "· ranura",
+  "it": "· fessura"
+ },
+ "»? Часы перезагрузятся.": {
+  "en": "\"? The watch will reboot.",
+  "de": "\"? Die Uhr wird neu gestartet.",
+  "fr": "\"? La montre va redémarrer.",
+  "pt": "\"? O relógio será reiniciado.",
+  "es": "\"? El reloj se reiniciará.",
+  "it": "\"? L'orologio si riavvierà."
+ },
+ "Автозапуск следующей фазы": {
+  "en": "Autostart next phase",
+  "de": "Nächste Phase automatisch starten",
+  "fr": "Démarrage automatique de la phase suivante",
+  "pt": "Autoiniciar próxima fase",
+  "es": "Inicio automático de la siguiente fase",
+  "it": "Avvio automatico della fase successiva"
+ },
+ "В Flip показывать влажность вместо фокусов": {
+  "en": "Flip shows humidity instead of tricks",
+  "de": "Flip zeigt Luftfeuchtigkeit statt Tricks",
+  "fr": "Flip montre l'humidité au lieu des astuces",
+  "pt": "Flip mostra umidade em vez de truques",
+  "es": "Flip muestra humedad en lugar de trucos",
+  "it": "Flip mostra l'umidità invece dei trucchi"
+ },
+ "Введи имя сети.": {
+  "en": "Enter the network name.",
+  "de": "Geben Sie den Netzwerknamen ein.",
+  "fr": "Entrez le nom du réseau.",
+  "pt": "Digite o nome da rede.",
+  "es": "Ingrese el nombre de la red.",
+  "it": "Inserisci il nome della rete."
+ },
+ "Введи название города.": {
+  "en": "Enter the name of the city.",
+  "de": "Geben Sie den Namen der Stadt ein.",
+  "fr": "Entrez le nom de la ville.",
+  "pt": "Digite o nome da cidade.",
+  "es": "Introduzca el nombre de la ciudad.",
+  "it": "Inserisci il nome della città."
+ },
+ "Вернуться к часам": {
+  "en": "Return to watch",
+  "de": "Zurück zum Zuschauen",
+  "fr": "Revenir à regarder",
+  "pt": "Voltar para assistir",
+  "es": "volver a mirar",
+  "it": "Torna a guardare"
+ },
+ "Версия:": {
+  "en": "Version:",
+  "de": "Version:",
+  "fr": "Version :",
+  "pt": "Versão:",
+  "es": "Versión:",
+  "it": "Versione:"
+ },
+ "Верхняя строка — первый экран в карусели. Сними галочку, чтобы скрыть экран из карусели. Если стартовый экран скрыт, откроется первый видимый.": {
+  "en": "The top line is the first screen in the carousel. Uncheck the box to hide the screen from the carousel. If the Start screen is hidden, the first visible one will open.",
+  "de": "Die oberste Zeile ist der erste Bildschirm im Karussell. Deaktivieren Sie das Kontrollkästchen, um den Bildschirm im Karussell auszublenden. Wenn der Startbildschirm ausgeblendet ist, wird der erste sichtbare geöffnet.",
+  "fr": "La ligne supérieure est le premier écran du carrousel. Décochez la case pour masquer l'écran du carrousel. Si l'écran de démarrage est masqué, le premier visible s'ouvrira.",
+  "pt": "A linha superior é a primeira tela do carrossel. Desmarque a caixa para ocultar a tela do carrossel. Se a tela inicial estiver oculta, a primeira tela visível será aberta.",
+  "es": "La línea superior es la primera pantalla del carrusel. Desmarque la casilla para ocultar la pantalla del carrusel. Si la pantalla de Inicio está oculta, se abrirá la primera visible.",
+  "it": "La riga superiore è la prima schermata del carosello. Deseleziona la casella per nascondere lo schermo dal carosello. Se la schermata Start è nascosta, si aprirà la prima visibile."
+ },
+ "Выбери .json файл.": {
+  "en": "Select the .json file.",
+  "de": "Wählen Sie die .json-Datei aus.",
+  "fr": "Sélectionnez le fichier .json.",
+  "pt": "Selecione o arquivo .json.",
+  "es": "Seleccione el archivo .json.",
+  "it": "Seleziona il file .json."
+ },
+ "Выбери город из списка.": {
+  "en": "Select a city from the list.",
+  "de": "Wählen Sie eine Stadt aus der Liste aus.",
+  "fr": "Sélectionnez une ville dans la liste.",
+  "pt": "Selecione uma cidade na lista.",
+  "es": "Seleccione una ciudad de la lista.",
+  "it": "Seleziona una città dall'elenco."
+ },
+ "Выбери собранный файл": {
+  "en": "Select the collected file",
+  "de": "Wählen Sie die gesammelte Datei aus",
+  "fr": "Sélectionnez le fichier collecté",
+  "pt": "Selecione o arquivo coletado",
+  "es": "Seleccione el archivo recopilado",
+  "it": "Seleziona il file raccolto"
+ },
+ "Выбрать циферблат": {
+  "en": "Select watch face",
+  "de": "Zifferblatt auswählen",
+  "fr": "Sélectionnez le cadran de la montre",
+  "pt": "Selecione o mostrador do relógio",
+  "es": "Seleccionar esfera del reloj",
+  "it": "Seleziona il quadrante"
+ },
+ "Город": {
+  "en": "City",
+  "de": "Stadt",
+  "fr": "Ville",
+  "pt": "Cidade",
+  "es": "ciudad",
+  "it": "Città"
+ },
+ "Город не найден. Проверь название.": {
+  "en": "City not found. Check the title.",
+  "de": "Stadt nicht gefunden. Überprüfen Sie den Titel.",
+  "fr": "Ville introuvable. Vérifiez le titre.",
+  "pt": "Cidade não encontrada. Verifique o título.",
+  "es": "Ciudad no encontrada. Comprueba el título.",
+  "it": "Città non trovata. Controlla il titolo."
+ },
+ "Город сохранён:": {
+  "en": "City saved:",
+  "de": "Stadt gespeichert:",
+  "fr": "Ville sauvegardée :",
+  "pt": "Cidade salva:",
+  "es": "Ciudad salvada:",
+  "it": "Città salvata:"
+ },
+ "Готово. Перезагрузка…": {
+  "en": "Ready. Reboot...",
+  "de": "Bereit. Neustart...",
+  "fr": "Prêt. Redémarrez...",
+  "pt": "Preparar. Reinicializar...",
+  "es": "Listo. Reiniciar...",
+  "it": "Pronto. Riavvia..."
+ },
+ "Данные извне": {
+  "en": "Data from outside",
+  "de": "Daten von außen",
+  "fr": "Données de l'extérieur",
+  "pt": "Dados de fora",
+  "es": "Datos del exterior",
+  "it": "Dati dall'esterno"
+ },
+ "Данных пока нет. Миниапп покажет «--».": {
+  "en": "No data yet. The miniapp will show “--”.",
+  "de": "Noch keine Daten. Die Miniapp zeigt „--“ an.",
+  "fr": "Aucune donnée pour l'instant. La mini-application affichera « -- ».",
+  "pt": "Ainda não há dados. O miniaplicativo mostrará “--”.",
+  "es": "Aún no hay datos. La miniaplicación mostrará \"--\".",
+  "it": "Nessun dato ancora. La miniapp mostrerà “--”."
+ },
+ "Длинный каждые": {
+  "en": "Long every",
+  "de": "Lange alle",
+  "fr": "Longtemps chaque",
+  "pt": "Longo cada",
+  "es": "largo cada",
+  "it": "Lungo ogni"
+ },
+ "Длинный перерыв": {
+  "en": "Long break",
+  "de": "Lange Pause",
+  "fr": "Longue pause",
+  "pt": "Longa pausa",
+  "es": "largo descanso",
+  "it": "Lunga pausa"
+ },
+ "Длинный перерыв, мин": {
+  "en": "Long break, min",
+  "de": "Lange Pause, min",
+  "fr": "Longue pause, min",
+  "pt": "Longa pausa, min",
+  "es": "Descanso largo, min.",
+  "it": "Pausa lunga, min"
+ },
+ "Дневная яркость": {
+  "en": "Daytime brightness",
+  "de": "Tageshelligkeit",
+  "fr": "Luminosité diurne",
+  "pt": "Brilho diurno",
+  "es": "Brillo diurno",
+  "it": "Luminosità diurna"
+ },
+ "Долгота": {
+  "en": "Longitude",
+  "de": "Längengrad",
+  "fr": "Longitude",
+  "pt": "Longitude",
+  "es": "Longitud",
+  "it": "Longitudine"
+ },
+ "Дополнительно: координаты вручную": {
+  "en": "Additionally: manual coordinates",
+  "de": "Zusätzlich: manuelle Koordinaten",
+  "fr": "De plus : coordonnées manuelles",
+  "pt": "Além disso: coordenadas manuais",
+  "es": "Además: coordenadas manuales",
+  "it": "Inoltre: coordinate manuali"
+ },
+ "Единицы температуры": {
+  "en": "Temperature units",
+  "de": "Temperatureinheiten",
+  "fr": "Unités de température",
+  "pt": "Unidades de temperatura",
+  "es": "Unidades de temperatura",
+  "it": "Unità di temperatura"
+ },
+ "Забыть": {
+  "en": "Forget",
+  "de": "Vergessen",
+  "fr": "Oublier",
+  "pt": "Esqueça",
+  "es": "olvidar",
+  "it": "Dimentica"
+ },
+ "Забыть сеть «": {
+  "en": "Forget network \"",
+  "de": "Netzwerk vergessen“",
+  "fr": "Oubliez le réseau \"",
+  "pt": "Esqueça a rede \"",
+  "es": "Olvídate de la red \"",
+  "it": "Dimenticate la rete\""
+ },
+ "Загрузка…": {
+  "en": "Loading…",
+  "de": "Laden…",
+  "fr": "Chargement…",
+  "pt": "Carregando…",
+  "es": "Cargando…",
+  "it": "Caricamento…"
+ },
+ "Задачи": {
+  "en": "Tasks",
+  "de": "Aufgaben",
+  "fr": "Tâches",
+  "pt": "Tarefas",
+  "es": "Tareas",
+  "it": "Compiti"
+ },
+ "Залить": {
+  "en": "Fill",
+  "de": "Füllen",
+  "fr": "Remplir",
+  "pt": "Preencher",
+  "es": "Rellenar",
+  "it": "Riempi"
+ },
+ "Занятие на фокусе": {
+  "en": "Focus lesson",
+  "de": "Fokus-Lektion",
+  "fr": "Leçon de concentration",
+  "pt": "Lição de foco",
+  "es": "Lección de enfoque",
+  "it": "Lezione focalizzata"
+ },
+ "Запрашиваю обновление…": {
+  "en": "Requesting an update...",
+  "de": "Bitte um ein Update...",
+  "fr": "Demander une mise à jour...",
+  "pt": "Solicitando uma atualização...",
+  "es": "Solicitando una actualización...",
+  "it": "Richiesta di aggiornamento..."
+ },
+ "Запрос отправлен. Данные появятся через несколько секунд.": {
+  "en": "Request sent. The data will appear in a few seconds.",
+  "de": "Anfrage gesendet. Die Daten werden in wenigen Sekunden angezeigt.",
+  "fr": "Demande envoyée. Les données apparaîtront dans quelques secondes.",
+  "pt": "Solicitação enviada. Os dados aparecerão em alguns segundos.",
+  "es": "Solicitud enviada. Los datos aparecerán en unos segundos.",
+  "it": "Richiesta inviata. I dati appariranno in pochi secondi."
+ },
+ "Имя домашней сети (только 2,4 ГГц; можно ввести вручную)": {
+  "en": "Home network name (2.4 GHz only; can be entered manually)",
+  "de": "Name des Heimnetzwerks (nur 2,4 GHz; kann manuell eingegeben werden)",
+  "fr": "Nom du réseau domestique (2,4 GHz uniquement ; peut être saisi manuellement)",
+  "pt": "Nome da rede doméstica (somente 2,4 GHz; pode ser inserido manualmente)",
+  "es": "Nombre de la red doméstica (solo 2,4 GHz; se puede ingresar manualmente)",
+  "it": "Nome della rete domestica (solo 2,4 GHz; può essere inserito manualmente)"
+ },
+ "Источник: Open-Meteo, без API-ключа. Город ищется по названию; координаты в «Дополнительно» нужны редко.": {
+  "en": "Source: Open-Meteo, without API key. The city is searched by name; coordinates in “Advanced” are rarely needed.",
+  "de": "Quelle: Open-Meteo, ohne API-Schlüssel. Die Stadt wird nach Namen gesucht; Koordinaten in „Erweitert“ werden selten benötigt.",
+  "fr": "Source : Open-Meteo, sans clé API. La ville est recherchée par son nom ; les coordonnées dans « Avancé » sont rarement nécessaires.",
+  "pt": "Fonte: Open-Meteo, sem chave API. A cidade é pesquisada pelo nome; coordenadas em “Avançado” raramente são necessárias.",
+  "es": "Fuente: Open-Meteo, sin clave API. La ciudad se busca por nombre; Las coordenadas en “Avanzado” rara vez son necesarias.",
+  "it": "Fonte: Open-Meteo, senza chiave API. La città viene cercata per nome; le coordinate in \"Avanzate\" sono raramente necessarie."
+ },
+ "Ищу город в Open-Meteo…": {
+  "en": "Looking for a city in Open-Meteo...",
+  "de": "Auf der Suche nach einer Stadt in Open-Meteo...",
+  "fr": "Vous cherchez une ville en Open-Meteo...",
+  "pt": "Procurando por uma cidade em Open-Meteo...",
+  "es": "Buscando una ciudad en Open-Meteo...",
+  "it": "Alla ricerca di una città in Open-Meteo..."
+ },
+ "Классический цифровой": {
+  "en": "Classic digital",
+  "de": "Klassisch digital",
+  "fr": "Numérique classique",
+  "pt": "Digital clássico",
+  "es": "digital clásico",
+  "it": "Digitale classico"
+ },
+ "Конец": {
+  "en": "The end",
+  "de": "Das Ende",
+  "fr": "La fin",
+  "pt": "O fim",
+  "es": "el fin",
+  "it": "La fine"
+ },
+ "Координаты": {
+  "en": "Coordinates",
+  "de": "Koordinaten",
+  "fr": "Coordonnées",
+  "pt": "Coordenadas",
+  "es": "Coordenadas",
+  "it": "Coordinate"
+ },
+ "Короткий перерыв": {
+  "en": "Short break",
+  "de": "Kurze Pause",
+  "fr": "Courte pause",
+  "pt": "Breve pausa",
+  "es": "Breve descanso",
+  "it": "Breve pausa"
+ },
+ "Короткий перерыв, мин": {
+  "en": "Short break, min",
+  "de": "Kurze Pause, min",
+  "fr": "Courte pause, min",
+  "pt": "Breve pausa, min",
+  "es": "Breve descanso, min.",
+  "it": "Breve pausa, min"
+ },
+ "Меняет язык экрана часов, описаний погоды и этой веб-панели.": {
+  "en": "Changes the language of the clock screen, weather descriptions and this web panel.",
+  "de": "Ändert die Sprache des Uhrbildschirms, der Wetterbeschreibungen und dieses Webpanels.",
+  "fr": "Modifie la langue de l'écran de l'horloge, des descriptions météorologiques et de ce panneau Web.",
+  "pt": "Altera o idioma da tela do relógio, das descrições do clima e deste painel da web.",
+  "es": "Cambia el idioma de la pantalla del reloj, las descripciones del clima y este panel web.",
+  "it": "Cambia la lingua della schermata dell'orologio, delle descrizioni del meteo e di questo pannello web."
+ },
+ "Мини-приложения": {
+  "en": "Widgets",
+  "de": "Widgets",
+  "fr": "Widgets",
+  "pt": "Widgets",
+  "es": "widgets",
+  "it": "Widget"
+ },
+ "Миниапп — это JSON-циферблат, который показывает данные извне:": {
+  "en": "A miniapp is a JSON watch face that displays data externally:",
+  "de": "Eine Miniapp ist ein JSON-Zifferblatt, das Daten extern anzeigt:",
+  "fr": "Une mini-application est un cadran de montre JSON qui affiche des données en externe :",
+  "pt": "Um miniapp é um mostrador JSON que exibe dados externamente:",
+  "es": "Una miniaplicación es una esfera de reloj JSON que muestra datos externamente:",
+  "it": "Una miniapp è un quadrante JSON che visualizza i dati esternamente:"
+ },
+ "Миниапп:": {
+  "en": "Miniapp:",
+  "de": "Miniapp:",
+  "fr": "Mini-application :",
+  "pt": "Miniaplicativo:",
+  "es": "Miniaplicación:",
+  "it": "Miniapp:"
+ },
+ "Миниаппов пока нет.": {
+  "en": "There are no miniapps yet.",
+  "de": "Es gibt noch keine Miniapps.",
+  "fr": "Il n'y a pas encore de mini-applications.",
+  "pt": "Ainda não há miniaplicativos.",
+  "es": "Aún no hay miniaplicaciones.",
+  "it": "Non ci sono ancora miniapp."
+ },
+ "Миниаппы": {
+  "en": "Miniapps",
+  "de": "Miniapps",
+  "fr": "Mini-applications",
+  "pt": "Miniaplicativos",
+  "es": "Miniaplicaciones",
+  "it": "Miniapp"
+ },
+ "Найдено сетей:": {
+  "en": "Networks found:",
+  "de": "Gefundene Netzwerke:",
+  "fr": "Réseaux trouvés :",
+  "pt": "Redes encontradas:",
+  "es": "Redes encontradas:",
+  "it": "Reti trovate:"
+ },
+ "Найти": {
+  "en": "Find",
+  "de": "Finden",
+  "fr": "Trouver",
+  "pt": "Encontrar",
+  "es": "encontrar",
+  "it": "Trova"
+ },
+ "Например, Москва": {
+  "en": "For example, Moscow",
+  "de": "Zum Beispiel Moskau",
+  "fr": "Par exemple, Moscou",
+  "pt": "Por exemplo, Moscou",
+  "es": "Por ejemplo, Moscú",
+  "it": "Ad esempio, Mosca"
+ },
+ "Настройки": {
+  "en": "Settings",
+  "de": "Einstellungen",
+  "fr": "Paramètres",
+  "pt": "Configurações",
+  "es": "Configuración",
+  "it": "Impostazioni"
+ },
+ "Настройки Pomodoro": {
+  "en": "Pomodoro Settings",
+  "de": "Pomodoro-Einstellungen",
+  "fr": "Paramètres Pomodoro",
+  "pt": "Configurações do Pomodoro",
+  "es": "Configuración de Pomodoro",
+  "it": "Impostazioni Pomodoro"
+ },
+ "Настройки погоды": {
+  "en": "Weather settings",
+  "de": "Wettereinstellungen",
+  "fr": "Paramètres météo",
+  "pt": "Configurações de clima",
+  "es": "Configuración del clima",
+  "it": "Impostazioni meteo"
+ },
+ "Настройки погоды сохранены.": {
+  "en": "The weather settings are saved.",
+  "de": "Die Wettereinstellungen werden gespeichert.",
+  "fr": "Les paramètres météo sont enregistrés.",
+  "pt": "As configurações meteorológicas são salvas.",
+  "es": "Se guardan los ajustes del tiempo.",
+  "it": "Le impostazioni meteo vengono salvate."
+ },
+ "Настройки сохранены.": {
+  "en": "The settings are saved.",
+  "de": "Die Einstellungen werden gespeichert.",
+  "fr": "Les paramètres sont enregistrés.",
+  "pt": "As configurações são salvas.",
+  "es": "La configuración se guarda.",
+  "it": "Le impostazioni vengono salvate."
+ },
+ "Настройки часов сохранены.": {
+  "en": "The clock settings are saved.",
+  "de": "Die Uhreinstellungen werden gespeichert.",
+  "fr": "Les paramètres de l'horloge sont enregistrés.",
+  "pt": "As configurações do relógio são salvas.",
+  "es": "Se guardan los ajustes del reloj.",
+  "it": "Le impostazioni dell'orologio vengono salvate."
+ },
+ "Начало": {
+  "en": "Home",
+  "de": "Zuhause",
+  "fr": "Accueil",
+  "pt": "Página inicial",
+  "es": "Inicio",
+  "it": "Casa"
+ },
+ "Начало и конец не должны совпадать.": {
+  "en": "The beginning and end should not be the same.",
+  "de": "Anfang und Ende sollten nicht identisch sein.",
+  "fr": "Le début et la fin ne doivent pas être les mêmes.",
+  "pt": "O começo e o fim não devem ser iguais.",
+  "es": "El principio y el final no deberían ser iguales.",
+  "it": "L'inizio e la fine non dovrebbero essere gli stessi."
+ },
+ "Не удалось получить список. Нажми «Обновить список».": {
+  "en": "Failed to get list. Click \"Update List\".",
+  "de": "Liste konnte nicht abgerufen werden. Klicken Sie auf „Liste aktualisieren“.",
+  "fr": "Impossible d'obtenir la liste. Cliquez sur \"Mettre à jour la liste\".",
+  "pt": "Falha ao obter lista. Clique em “Atualizar lista”.",
+  "es": "No se pudo obtener la lista. Haga clic en \"Actualizar lista\".",
+  "it": "Impossibile ottenere l'elenco. Fare clic su \"Aggiorna elenco\"."
+ },
+ "Не удалось — нажми «Обновить список»": {
+  "en": "Failed - click “Update list”",
+  "de": "Fehlgeschlagen – klicken Sie auf „Liste aktualisieren“",
+  "fr": "Échec - cliquez sur \"Mettre à jour la liste\"",
+  "pt": "Falha - clique em “Atualizar lista”",
+  "es": "Error: haga clic en \"Actualizar lista\"",
+  "it": "Operazione non riuscita: fare clic su \"Aggiorna elenco\""
+ },
+ "Нет связи с часами.": {
+  "en": "No connection to the clock.",
+  "de": "Keine Verbindung zur Uhr.",
+  "fr": "Aucune connexion avec l'horloge.",
+  "pt": "Sem conexão com o relógio.",
+  "es": "Sin conexión con el reloj.",
+  "it": "Nessuna connessione con l'orologio."
+ },
+ "Новые длительности применятся со следующей фазы. «Пропустить» не засчитывает фокус в статистику. «Сброс» возвращает экран часов.": {
+  "en": "The new durations will be applied from the next phase. “Skip” does not count the focus towards statistics. \"Reset\" returns the clock screen.",
+  "de": "Die neuen Laufzeiten werden ab der nächsten Phase angewendet. „Überspringen“ zählt den Fokus nicht zur Statistik. „Zurücksetzen“ bringt den Uhrbildschirm zurück.",
+  "fr": "Les nouvelles durées seront appliquées dès la phase suivante. « Skip » ne compte pas l'accent mis sur les statistiques. \"Réinitialiser\" renvoie l'écran de l'horloge.",
+  "pt": "As novas durações serão aplicadas a partir da próxima fase. “Pular” não conta o foco nas estatísticas. \"Reset\" retorna a tela do relógio.",
+  "es": "Las nuevas duraciones se aplicarán a partir de la siguiente fase. \"Omitir\" no cuenta el enfoque hacia las estadísticas. \"Reset\" devuelve la pantalla del reloj.",
+  "it": "Le nuove durate verranno applicate dalla fase successiva. \"Salta\" non conta l'attenzione verso le statistiche. \"Reset\" ripristina la schermata dell'orologio."
+ },
+ "Ночная яркость": {
+  "en": "Night brightness",
+  "de": "Nachthelligkeit",
+  "fr": "Luminosité nocturne",
+  "pt": "Brilho noturno",
+  "es": "Brillo nocturno",
+  "it": "Luminosità notturna"
+ },
+ "Ночной режим": {
+  "en": "Night mode",
+  "de": "Nachtmodus",
+  "fr": "Mode nuit",
+  "pt": "Modo noturno",
+  "es": "Modo nocturno",
+  "it": "Modalità notturna"
+ },
+ "Ночной режим сохранён.": {
+  "en": "Night mode saved.",
+  "de": "Nachtmodus gespeichert.",
+  "fr": "Mode nuit enregistré.",
+  "pt": "Modo noturno salvo.",
+  "es": "Modo nocturno guardado.",
+  "it": "Modalità notturna salvata."
+ },
+ "Обновить": {
+  "en": "Update",
+  "de": "Aktualisieren",
+  "fr": "Mise à jour",
+  "pt": "Atualizar",
+  "es": "Actualizar",
+  "it": "Aggiorna"
+ },
+ "Обновить сейчас": {
+  "en": "Update now",
+  "de": "Jetzt aktualisieren",
+  "fr": "Mettre à jour maintenant",
+  "pt": "Atualizar agora",
+  "es": "Actualizar ahora",
+  "it": "Aggiorna ora"
+ },
+ "Обновить список": {
+  "en": "Update list",
+  "de": "Liste aktualisieren",
+  "fr": "Mettre à jour la liste",
+  "pt": "Lista de atualização",
+  "es": "Lista de actualización",
+  "it": "Aggiorna elenco"
+ },
+ "Отправить тестовые данные": {
+  "en": "Submit test data",
+  "de": "Testdaten einreichen",
+  "fr": "Soumettre les données de test",
+  "pt": "Enviar dados de teste",
+  "es": "Enviar datos de prueba",
+  "it": "Invia i dati del test"
+ },
+ "Отправляю…": {
+  "en": "Sending...",
+  "de": "Senden...",
+  "fr": "Envoi...",
+  "pt": "Enviando...",
+  "es": "Enviando...",
+  "it": "Invio..."
+ },
+ "Отправь POST": {
+  "en": "Send POST",
+  "de": "POST senden",
+  "fr": "Envoyer le message",
+  "pt": "Enviar POSTAGEM",
+  "es": "Enviar mensaje",
+  "it": "Invia POST"
+ },
+ "Ошибка:": {
+  "en": "Error:",
+  "de": "Fehler:",
+  "fr": "Erreur :",
+  "pt": "Erro:",
+  "es": "Error:",
+  "it": "Errore:"
+ },
+ "Пароль": {
+  "en": "Password",
+  "de": "Passwort",
+  "fr": "Mot de passe",
+  "pt": "Senha",
+  "es": "Contraseña",
+  "it": "Parola d'ordine"
+ },
+ "Пауза": {
+  "en": "Pause",
+  "de": "Pause",
+  "fr": "Pause",
+  "pt": "Pausa",
+  "es": "Pausa",
+  "it": "Pausa"
+ },
+ "Перезагрузка…": {
+  "en": "Reboot...",
+  "de": "Neustart...",
+  "fr": "Redémarrez...",
+  "pt": "Reinicializar...",
+  "es": "Reiniciar...",
+  "it": "Riavvia..."
+ },
+ "Перезагрузка… подключение к домашней сети.": {
+  "en": "Reboot... connect to home network.",
+  "de": "Neustart... Verbindung zum Heimnetzwerk herstellen.",
+  "fr": "Redémarrez... connectez-vous au réseau domestique.",
+  "pt": "Reinicialize... conecte-se à rede doméstica.",
+  "es": "Reinicie... conéctese a la red doméstica.",
+  "it": "Riavvia... connettiti alla rete domestica."
+ },
+ "Перейти в режим настройки Wi-Fi": {
+  "en": "Go to Wi-Fi setup mode",
+  "de": "Wechseln Sie in den WLAN-Einrichtungsmodus",
+  "fr": "Accédez au mode de configuration Wi-Fi",
+  "pt": "Vá para o modo de configuração de Wi-Fi",
+  "es": "Ir al modo de configuración de Wi-Fi",
+  "it": "Vai alla modalità di configurazione Wi-Fi"
+ },
+ "Погода": {
+  "en": "weather",
+  "de": "Wetter",
+  "fr": "météo",
+  "pt": "clima",
+  "es": "clima",
+  "it": "tempo"
+ },
+ "Погода выключена. Включи её в настройках ниже.": {
+  "en": "The weather is off. Turn it on in the settings below.",
+  "de": "Das Wetter ist schlecht. Schalten Sie es in den Einstellungen unten ein.",
+  "fr": "Le temps est mauvais. Activez-le dans les paramètres ci-dessous.",
+  "pt": "O tempo está ruim. Ative-o nas configurações abaixo.",
+  "es": "El clima está mal. Actívalo en la configuración a continuación.",
+  "it": "Il tempo è brutto. Attivalo nelle impostazioni seguenti."
+ },
+ "Погода ещё не получена. Нужен Wi‑Fi и один успешный запрос Open-Meteo.": {
+  "en": "The weather has not yet been received. Requires Wi‑Fi and one successful Open-Meteo request.",
+  "de": "Das Wetter wurde noch nicht empfangen. Erfordert WLAN und eine erfolgreiche Open-Meteo-Anfrage.",
+  "fr": "La météo n'a pas encore été reçue. Nécessite une connexion Wi-Fi et une requête Open-Meteo réussie.",
+  "pt": "O tempo ainda não foi recebido. Requer Wi-Fi e uma solicitação Open-Meteo bem-sucedida.",
+  "es": "Aún no se ha recibido el tiempo. Requiere Wi‑Fi y una solicitud exitosa de Open-Meteo.",
+  "it": "Il meteo non è stato ancora ricevuto. Richiede Wi-Fi e una richiesta Open-Meteo riuscita."
+ },
+ "Показать": {
+  "en": "Show",
+  "de": "Zeigen",
+  "fr": "Afficher",
+  "pt": "Mostrar",
+  "es": "Mostrar",
+  "it": "Mostra"
+ },
+ "Показывать погоду на экране": {
+  "en": "Show weather on screen",
+  "de": "Wetter auf dem Bildschirm anzeigen",
+  "fr": "Afficher la météo à l'écran",
+  "pt": "Mostrar previsão do tempo na tela",
+  "es": "Mostrar el tiempo en pantalla",
+  "it": "Mostra il meteo sullo schermo"
+ },
+ "Полей:": {
+  "en": "Fields:",
+  "de": "Felder:",
+  "fr": "Champs :",
+  "pt": "Campos:",
+  "es": "Campos:",
+  "it": "Campi:"
+ },
+ "Порядок мини-приложений сохранён.": {
+  "en": "The order of the widgets is preserved.",
+  "de": "Die Reihenfolge der Widgets bleibt erhalten.",
+  "fr": "L'ordre des widgets est conservé.",
+  "pt": "A ordem dos widgets é preservada.",
+  "es": "Se conserva el orden de los widgets.",
+  "it": "L'ordine dei widget viene preservato."
+ },
+ "Порядок строк — порядок переключения мини-приложений кнопкой на экране «Мини».": {
+  "en": "Row order - the order in which you switch mini-applications using the button on the Mini screen.",
+  "de": "Zeilenreihenfolge – die Reihenfolge, in der Sie Minianwendungen mithilfe der Schaltfläche auf dem Minibildschirm wechseln.",
+  "fr": "Ordre des lignes : l'ordre dans lequel vous changez de mini-application à l'aide du bouton sur l'écran Mini.",
+  "pt": "Ordem das linhas - a ordem em que você alterna os miniaplicativos usando o botão na tela Mini.",
+  "es": "Orden de filas: el orden en el que cambia las miniaplicaciones usando el botón en la pantalla Mini.",
+  "it": "Ordine delle righe: l'ordine in cui si cambiano le mini-applicazioni utilizzando il pulsante sulla schermata Mini."
+ },
+ "Порядок экранов сохранён.": {
+  "en": "The order of the screens is preserved.",
+  "de": "Die Reihenfolge der Bildschirme bleibt erhalten.",
+  "fr": "L'ordre des écrans est conservé.",
+  "pt": "A ordem das telas é preservada.",
+  "es": "Se conserva el orden de las pantallas.",
+  "it": "L'ordine delle schermate viene mantenuto."
+ },
+ "Последние 7 дней. Цель настраивается в разделе «Pomodoro».": {
+  "en": "Last 7 days. The goal is configured in the “Pomodoro” section.",
+  "de": "Letzte 7 Tage. Das Ziel wird im Abschnitt „Pomodoro“ konfiguriert.",
+  "fr": "7 derniers jours. L'objectif est configuré dans la section « Pomodoro ».",
+  "pt": "Últimos 7 dias. A meta é configurada na seção “Pomodoro”.",
+  "es": "Últimos 7 días. El objetivo se configura en la sección “Pomodoro”.",
+  "it": "Ultimi 7 giorni. L'obiettivo si configura nella sezione “Pomodoro”."
+ },
+ "Предупреждать о дожде": {
+  "en": "Warn about rain",
+  "de": "Vor Regen warnen",
+  "fr": "Avertir de la pluie",
+  "pt": "Avisar sobre chuva",
+  "es": "Advertir sobre la lluvia",
+  "it": "Avvisare della pioggia"
+ },
+ "Применить координаты": {
+  "en": "Apply coordinates",
+  "de": "Koordinaten anwenden",
+  "fr": "Appliquer les coordonnées",
+  "pt": "Aplicar coordenadas",
+  "es": "Aplicar coordenadas",
+  "it": "Applicare le coordinate"
+ },
+ "Принято. Часы обновят экран в течение секунды.": {
+  "en": "Accepted. The watch will update the screen within a second.",
+  "de": "Akzeptiert. Die Uhr aktualisiert den Bildschirm innerhalb einer Sekunde.",
+  "fr": "Accepté. La montre mettra à jour l'écran dans une seconde.",
+  "pt": "Aceito. O relógio atualizará a tela em um segundo.",
+  "es": "Aceptado. El reloj actualizará la pantalla en un segundo.",
+  "it": "Accettato. L'orologio aggiornerà lo schermo entro un secondo."
+ },
+ "Проверь широту (−90…90) и долготу (−180…180).": {
+  "en": "Check latitude (−90...90) and longitude (−180...180).",
+  "de": "Überprüfen Sie den Breitengrad (−90...90) und den Längengrad (−180...180).",
+  "fr": "Vérifiez la latitude (−90...90) et la longitude (−180...180).",
+  "pt": "Verifique a latitude (−90...90) e a longitude (−180...180).",
+  "es": "Compruebe la latitud (−90...90) y la longitud (−180...180).",
+  "it": "Controllare la latitudine (−90...90) e la longitudine (−180...180)."
+ },
+ "Проверяю и устанавливаю…": {
+  "en": "I check and install...",
+  "de": "Ich überprüfe und installiere...",
+  "fr": "Je vérifie et installe...",
+  "pt": "eu verifico e instalo...",
+  "es": "Lo reviso e instalo...",
+  "it": "Controllo e installo..."
+ },
+ "Программирование": {
+  "en": "Programming",
+  "de": "Programmierung",
+  "fr": "Programmation",
+  "pt": "Programação",
+  "es": "Programación",
+  "it": "Programmazione"
+ },
+ "Продолжить": {
+  "en": "Continue",
+  "de": "Weiter",
+  "fr": "Continuer",
+  "pt": "Continuar",
+  "es": "Continuar",
+  "it": "Continua"
+ },
+ "Пропустить фазу": {
+  "en": "Skip phase",
+  "de": "Phase überspringen",
+  "fr": "Passer la phase",
+  "pt": "Pular fase",
+  "es": "Saltar fase",
+  "it": "Salta fase"
+ },
+ "Прошивка": {
+  "en": "Firmware",
+  "de": "Firmware",
+  "fr": "Micrologiciel",
+  "pt": "Firmware",
+  "es": "firmware",
+  "it": "Firmware"
+ },
+ "Режим настройки Wi-Fi · точка доступа Pomodoro-Setup": {
+  "en": "Wi-Fi setup mode Pomodoro-Setup hotspot",
+  "de": "Wi-Fi-Setup-Modus Pomodoro-Setup-Hotspot",
+  "fr": "Mode de configuration Wi-Fi Pomodoro-Configuration du point d'accès",
+  "pt": "Modo de configuração de Wi-Fi hotspot Pomodoro-Setup",
+  "es": "Modo de configuración de Wi-Fi Pomodoro-Configuración de punto de acceso",
+  "it": "Modalità di configurazione Wi-Fi Pomodoro-Setup hotspot"
+ },
+ "Рисование": {
+  "en": "Drawing",
+  "de": "Zeichnen",
+  "fr": "Dessin",
+  "pt": "Desenho",
+  "es": "Dibujo",
+  "it": "Disegno"
+ },
+ "Русский": {
+  "en": "Russian",
+  "de": "Russisch",
+  "fr": "russe",
+  "pt": "Russo",
+  "es": "ruso",
+  "it": "Russo"
+ },
+ "Сброс": {
+  "en": "Reset",
+  "de": "Zurücksetzen",
+  "fr": "Réinitialiser",
+  "pt": "Redefinir",
+  "es": "Reiniciar",
+  "it": "Ripristina"
+ },
+ "Сегодня:": {
+  "en": "Today:",
+  "de": "Heute:",
+  "fr": "Aujourd'hui :",
+  "pt": "Hoje:",
+  "es": "Hoy:",
+  "it": "Oggi:"
+ },
+ "Сейчас": {
+  "en": "Now",
+  "de": "Jetzt",
+  "fr": "Maintenant",
+  "pt": "Agora",
+  "es": "ahora",
+  "it": "Ora"
+ },
+ "Сейчас часы в режиме точки доступа. На экране QR для подключения к": {
+  "en": "The watch is now in access point mode. On screen QR to connect to",
+  "de": "Die Uhr befindet sich jetzt im Access Point-Modus. QR-Code auf dem Bildschirm zum Herstellen einer Verbindung",
+  "fr": "La montre est désormais en mode point d'accès. QR à l'écran pour se connecter",
+  "pt": "O relógio está agora no modo de ponto de acesso. QR na tela para conectar",
+  "es": "El reloj ahora está en modo punto de acceso. QR en pantalla para conectarse",
+  "it": "L'orologio è ora in modalità punto di accesso. QR sullo schermo a cui connettersi"
+ },
+ "Сети не найдены": {
+  "en": "No networks found",
+  "de": "Keine Netzwerke gefunden",
+  "fr": "Aucun réseau trouvé",
+  "pt": "Nenhuma rede encontrada",
+  "es": "No se encontraron redes",
+  "it": "Nessuna rete trovata"
+ },
+ "Сети не найдены. Нажми «Обновить список».": {
+  "en": "No networks found. Click \"Update List\".",
+  "de": "Keine Netzwerke gefunden. Klicken Sie auf „Liste aktualisieren“.",
+  "fr": "Aucun réseau trouvé. Cliquez sur \"Mettre à jour la liste\".",
+  "pt": "Nenhuma rede encontrada. Clique em “Atualizar lista”.",
+  "es": "No se encontraron redes. Haga clic en \"Actualizar lista\".",
+  "it": "Nessuna rete trovata. Fare clic su \"Aggiorna elenco\"."
+ },
+ "Сеть забыта. Часы перезагружаются…": {
+  "en": "The network is forgotten. The clock is rebooting...",
+  "de": "Das Netzwerk ist vergessen. Die Uhr startet neu...",
+  "fr": "Le réseau est oublié. L'horloge redémarre...",
+  "pt": "A rede está esquecida. O relógio está reiniciando...",
+  "es": "La red está olvidada. El reloj se está reiniciando...",
+  "it": "La rete è dimenticata. L'orologio si sta riavviando..."
+ },
+ "Сеть рядом": {
+  "en": "Network nearby",
+  "de": "Netzwerk in der Nähe",
+  "fr": "Réseau à proximité",
+  "pt": "Rede próxima",
+  "es": "Red cercana",
+  "it": "Rete nelle vicinanze"
+ },
+ "Сеть:": {
+  "en": "Network:",
+  "de": "Netzwerk:",
+  "fr": "Réseau :",
+  "pt": "Rede:",
+  "es": "Red:",
+  "it": "Rete:"
+ },
+ "Сканирую сети…": {
+  "en": "Scanning networks...",
+  "de": "Netzwerke scannen...",
+  "fr": "Scanner les réseaux...",
+  "pt": "Verificando redes...",
+  "es": "Escaneando redes...",
+  "it": "Scansione reti..."
+ },
+ "Сканирую…": {
+  "en": "Scanning...",
+  "de": "Scannen...",
+  "fr": "Numérisation...",
+  "pt": "Digitalizando...",
+  "es": "Escaneando...",
+  "it": "Scansione..."
+ },
+ "Сначала выбери файл pomodoro.bin.": {
+  "en": "First select the pomodoro.bin file.",
+  "de": "Wählen Sie zunächst die Datei pomodoro.bin aus.",
+  "fr": "Sélectionnez d’abord le fichier pomodoro.bin.",
+  "pt": "Primeiro selecione o arquivo pomodoro.bin.",
+  "es": "Primero seleccione el archivo pomodoro.bin.",
+  "it": "Per prima cosa seleziona il file pomodoro.bin."
+ },
+ "Соединение оборвалось. Проверь экран часов и повтори.": {
+  "en": "The connection has been lost. Check your watch screen and try again.",
+  "de": "Die Verbindung ist verloren gegangen. Überprüfen Sie den Bildschirm Ihrer Uhr und versuchen Sie es erneut.",
+  "fr": "La connexion a été perdue. Vérifiez l'écran de votre montre et réessayez.",
+  "pt": "A conexão foi perdida. Verifique a tela do relógio e tente novamente.",
+  "es": "La conexión se ha perdido. Comprueba la pantalla de tu reloj y vuelve a intentarlo.",
+  "it": "La connessione è stata persa. Controlla lo schermo dell'orologio e riprova."
+ },
+ "Сохранено. Перезагрузка…": {
+  "en": "Saved. Reboot...",
+  "de": "Gespeichert. Neustart...",
+  "fr": "Enregistré. Redémarrez...",
+  "pt": "Salvo. Reinicializar...",
+  "es": "Guardado. Reiniciar...",
+  "it": "Salvato. Riavvia..."
+ },
+ "Сохранено. Погода обновится в фоне.": {
+  "en": "Saved. The weather will update in the background.",
+  "de": "Gespeichert. Das Wetter wird im Hintergrund aktualisiert.",
+  "fr": "Enregistré. La météo sera mise à jour en arrière-plan.",
+  "pt": "Salvo. O clima será atualizado em segundo plano.",
+  "es": "Guardado. El clima se actualizará en segundo plano.",
+  "it": "Salvato. Il meteo si aggiornerà in background."
+ },
+ "Сохранить и подключиться": {
+  "en": "Save and connect",
+  "de": "Speichern und verbinden",
+  "fr": "Enregistrez et connectez-vous",
+  "pt": "Salvar e conectar",
+  "es": "Guardar y conectar",
+  "it": "Salva e connettiti"
+ },
+ "Сохранить настройки": {
+  "en": "Save settings",
+  "de": "Einstellungen speichern",
+  "fr": "Enregistrer les paramètres",
+  "pt": "Salvar configurações",
+  "es": "Guardar configuración",
+  "it": "Salva impostazioni"
+ },
+ "Сохранить ночной режим": {
+  "en": "Save night mode",
+  "de": "Speichern Sie den Nachtmodus",
+  "fr": "Enregistrer le mode nuit",
+  "pt": "Salvar modo noturno",
+  "es": "Guardar modo nocturno",
+  "it": "Salva la modalità notturna"
+ },
+ "Сохраняю город…": {
+  "en": "I save the city...",
+  "de": "Ich rette die Stadt...",
+  "fr": "Je sauve la ville...",
+  "pt": "Eu salvo a cidade...",
+  "es": "Yo salvo la ciudad...",
+  "it": "Salvo la città..."
+ },
+ "Сохраняю и запрашиваю погоду…": {
+  "en": "I save and request the weather...",
+  "de": "Ich speichere und fordere das Wetter an...",
+  "fr": "Je sauvegarde et demande la météo...",
+  "pt": "Eu salvo e solicito a previsão do tempo...",
+  "es": "Guardo y solicito el clima...",
+  "it": "Salvo e richiedo il meteo..."
+ },
+ "Сохраняю настройки…": {
+  "en": "I save the settings...",
+  "de": "Ich speichere die Einstellungen...",
+  "fr": "Je sauvegarde les paramètres...",
+  "pt": "Eu salvo as configurações...",
+  "es": "Guardo la configuración...",
+  "it": "salvo le impostazioni..."
+ },
+ "Сохраняю…": {
+  "en": "Saving...",
+  "de": "Sparen...",
+  "fr": "Sauvegarde...",
+  "pt": "Salvando...",
+  "es": "Guardando...",
+  "it": "Salvataggio..."
+ },
+ "Сохранённые сети (часы сами выберут самую сильную):": {
+  "en": "Saved networks (the watch itself will select the strongest):",
+  "de": "Gespeicherte Netzwerke (die Uhr selbst wählt das stärkste aus):",
+  "fr": "Réseaux enregistrés (la montre elle-même sélectionnera les plus forts) :",
+  "pt": "Redes salvas (o próprio relógio selecionará as mais fortes):",
+  "es": "Redes guardadas (el propio reloj seleccionará las más fuertes):",
+  "it": "Reti salvate (l'orologio stesso selezionerà la più forte):"
+ },
+ "Старт": {
+  "en": "Start",
+  "de": "Starten",
+  "fr": "Commencer",
+  "pt": "Começar",
+  "es": "Empezar",
+  "it": "Inizia"
+ },
+ "Статистика": {
+  "en": "Statistics",
+  "de": "Statistiken",
+  "fr": "Statistiques",
+  "pt": "Estatísticas",
+  "es": "Estadísticas",
+  "it": "Statistiche"
+ },
+ "Таймер остановлен": {
+  "en": "Timer stopped",
+  "de": "Timer gestoppt",
+  "fr": "Minuterie arrêtée",
+  "pt": "Temporizador parado",
+  "es": "Temporizador detenido",
+  "it": "Il timer si è fermato"
+ },
+ "Таймер остановлен. Нажми «Старт» или коснись тач-поля на часах, чтобы начать фокус.": {
+  "en": "The timer has stopped. Press \"Start\" or touch the touch field on your watch to start the focus.",
+  "de": "Der Timer ist angehalten. Drücken Sie „Start“ oder berühren Sie das Touchfeld auf Ihrer Uhr, um den Fokus zu starten.",
+  "fr": "Le chronomètre s'est arrêté. Appuyez sur « Démarrer » ou touchez le champ tactile de votre montre pour démarrer la mise au point.",
+  "pt": "O cronômetro parou. Pressione “Iniciar” ou toque no campo de toque do relógio para iniciar o foco.",
+  "es": "El cronómetro se ha detenido. Presione \"Iniciar\" o toque el campo táctil de su reloj para iniciar el enfoque.",
+  "it": "Il timer si è fermato. Premi \"Avvia\" o tocca il campo touch sull'orologio per avviare la messa a fuoco."
+ },
+ "Точка доступа: Pomodoro-Setup · http://192.168.4.1/": {
+  "en": "Access Point: Pomodoro-Setup · http://192.168.4.1/",
+  "de": "Zugangspunkt: Pomodoro-Setup · http://192.168.4.1/",
+  "fr": "Point d'accès : Pomodoro-Setup · http://192.168.4.1/",
+  "pt": "Ponto de acesso: Pomodoro-Setup · http://192.168.4.1/",
+  "es": "Punto de acceso: Pomodoro-Setup · http://192.168.4.1/",
+  "it": "Punto di accesso: Pomodoro-Setup · http://192.168.4.1/"
+ },
+ "Удалено.": {
+  "en": "Deleted.",
+  "de": "Gelöscht.",
+  "fr": "Supprimé.",
+  "pt": "Excluído.",
+  "es": "Eliminado.",
+  "it": "Eliminato."
+ },
+ "Удалить": {
+  "en": "Delete",
+  "de": "Löschen",
+  "fr": "Supprimer",
+  "pt": "Excluir",
+  "es": "Eliminar",
+  "it": "Elimina"
+ },
+ "Удаляю сеть…": {
+  "en": "I'm deleting the network...",
+  "de": "Ich lösche das Netzwerk...",
+  "fr": "Je supprime le réseau...",
+  "pt": "Estou excluindo a rede...",
+  "es": "Estoy eliminando la red...",
+  "it": "Sto cancellando la rete..."
+ },
+ "Укажи время в формате ЧЧ:ММ.": {
+  "en": "Enter the time in HH:MM format.",
+  "de": "Geben Sie die Uhrzeit im Format HH:MM ein.",
+  "fr": "Entrez l'heure au format HH:MM.",
+  "pt": "Insira a hora no formato HH:MM.",
+  "es": "Ingrese la hora en formato HH:MM.",
+  "it": "Immettere l'ora nel formato HH:MM."
+ },
+ "Установи свой циферблат файлом": {
+  "en": "Set your watch face with a file",
+  "de": "Stellen Sie Ihr Zifferblatt mit einer Datei ein",
+  "fr": "Configurez le cadran de votre montre avec un fichier",
+  "pt": "Defina o mostrador do relógio com um arquivo",
+  "es": "Configura la esfera de tu reloj con un archivo",
+  "it": "Imposta il quadrante con un file"
+ },
+ "Установить миниапп": {
+  "en": "Install miniapp",
+  "de": "Miniapp installieren",
+  "fr": "Installer la mini-application",
+  "pt": "Instalar miniaplicativo",
+  "es": "Instalar miniaplicación",
+  "it": "Installa la miniapp"
+ },
+ "Установить циферблат": {
+  "en": "Set watch face",
+  "de": "Stellen Sie das Zifferblatt ein",
+  "fr": "Définir le cadran de la montre",
+  "pt": "Definir mostrador do relógio",
+  "es": "Establecer esfera del reloj",
+  "it": "Imposta il quadrante"
+ },
+ "Установленных JSON-циферблатов пока нет.": {
+  "en": "There are no installed JSON watch faces yet.",
+  "de": "Es sind noch keine JSON-Zifferblätter installiert.",
+  "fr": "Il n’y a pas encore de cadrans JSON installés.",
+  "pt": "Ainda não há mostradores de relógio JSON instalados.",
+  "es": "Aún no hay esferas de reloj JSON instaladas.",
+  "it": "Non ci sono ancora quadranti JSON installati."
+ },
+ "Установлено:": {
+  "en": "Installed:",
+  "de": "Installiert:",
+  "fr": "Installé :",
+  "pt": "Instalado:",
+  "es": "Instalado:",
+  "it": "Installato:"
+ },
+ "Учёба": {
+  "en": "Study",
+  "de": "Studieren",
+  "fr": "Étude",
+  "pt": "Estudo",
+  "es": "estudiar",
+  "it": "Studia"
+ },
+ "Файл больше 24575 байт.": {
+  "en": "The file is larger than 24575 bytes.",
+  "de": "Die Datei ist größer als 24575 Byte.",
+  "fr": "Le fichier fait plus de 24 575 octets.",
+  "pt": "O arquivo é maior que 24.575 bytes.",
+  "es": "El archivo tiene más de 24575 bytes.",
+  "it": "Il file è più grande di 24575 byte."
+ },
+ "Фокус": {
+  "en": "Focus",
+  "de": "Konzentrieren Sie sich",
+  "fr": "Concentrez-vous",
+  "pt": "Foco",
+  "es": "Enfoque",
+  "it": "Concentrarsi"
+ },
+ "Фокус, мин": {
+  "en": "Focus, min",
+  "de": "Fokus, min",
+  "fr": "Concentrez-vous, min",
+  "pt": "Foco, mínimo",
+  "es": "Enfoque, mín.",
+  "it": "Concentrarsi, min"
+ },
+ "Хотя бы один экран должен остаться видимым.": {
+  "en": "At least one screen must remain visible.",
+  "de": "Mindestens ein Bildschirm muss sichtbar bleiben.",
+  "fr": "Au moins un écran doit rester visible.",
+  "pt": "Pelo menos uma tela deve permanecer visível.",
+  "es": "Al menos una pantalla debe permanecer visible.",
+  "it": "Almeno uno schermo deve rimanere visibile."
+ },
+ "Цель, фокусов в день (0 = нет)": {
+  "en": "Goal, focuses per day (0 = none)",
+  "de": "Ziel, Schwerpunkte pro Tag (0 = keine)",
+  "fr": "Objectif, concentration par jour (0 = aucun)",
+  "pt": "Meta, focos por dia (0 = nenhum)",
+  "es": "Objetivo, enfoques por día (0 = ninguno)",
+  "it": "Obiettivo, focus giornalieri (0 = nessuno)"
+ },
+ "Циферблат": {
+  "en": "Dial",
+  "de": "Wählen",
+  "fr": "Composer",
+  "pt": "Discar",
+  "es": "marcar",
+  "it": "Quadrante"
+ },
+ "Циферблат сохранён.": {
+  "en": "The dial is saved.",
+  "de": "Das Zifferblatt wird gespeichert.",
+  "fr": "Le cadran est enregistré.",
+  "pt": "O dial é salvo.",
+  "es": "El dial se guarda.",
+  "it": "Il quadrante viene salvato."
+ },
+ "Часы": {
+  "en": "Clock",
+  "de": "Uhr",
+  "fr": "Horloge",
+  "pt": "Relógio",
+  "es": "Reloj",
+  "it": "Orologio"
+ },
+ "Часы ·": {
+  "en": "Watch ·",
+  "de": "Ansehen ·",
+  "fr": "Regarder ·",
+  "pt": "Assistir ·",
+  "es": "Ver ·",
+  "it": "Guarda ·"
+ },
+ "Часы перезагружаются. Подключись к Pomodoro-Setup и открой http://192.168.4.1/": {
+  "en": "The watch is rebooted. Connect to Pomodoro-Setup and open http://192.168.4.1/",
+  "de": "Die Uhr wird neu gestartet. Stellen Sie eine Verbindung zum Pomodoro-Setup her und öffnen Sie http://192.168.4.1/.",
+  "fr": "La montre est redémarrée. Connectez-vous à Pomodoro-Setup et ouvrez http://192.168.4.1/",
+  "pt": "O relógio é reiniciado. Conecte-se ao Pomodoro-Setup e abra http://192.168.4.1/",
+  "es": "El reloj se reinicia. Conéctese a Pomodoro-Setup y abra http://192.168.4.1/",
+  "it": "L'orologio viene riavviato. Collegarsi a Pomodoro-Setup e aprire http://192.168.4.1/"
+ },
+ "Часы перезагрузятся в режиме точки доступа Pomodoro-Setup. Продолжить?": {
+  "en": "The watch will reboot in Pomodoro-Setup access point mode. Continue?",
+  "de": "Die Uhr wird im Pomodoro-Setup-Zugriffspunktmodus neu gestartet. Weitermachen?",
+  "fr": "La montre redémarrera en mode point d'accès Pomodoro-Setup. Continuer?",
+  "pt": "O relógio será reiniciado no modo de ponto de acesso Pomodoro-Setup. Continuar?",
+  "es": "El reloj se reiniciará en el modo de punto de acceso Pomodoro-Setup. ¿Continuar?",
+  "it": "L'orologio si riavvierà in modalità punto di accesso Pomodoro-Setup. Continuare?"
+ },
+ "Часы подключены к домашней сети. Чтобы сменить сеть, нажми «Перейти в режим настройки Wi-Fi»: часы перезагрузятся, поднимут точку доступа": {
+  "en": "The watch is connected to your home network. To change the network, click “Go to Wi-Fi setup mode”: the watch will reboot and raise the access point",
+  "de": "Die Uhr ist mit Ihrem Heimnetzwerk verbunden. Um das Netzwerk zu ändern, klicken Sie auf „Gehe zum WLAN-Setup-Modus“: Die Uhr wird neu gestartet und der Zugangspunkt wird aktiviert",
+  "fr": "La montre est connectée à votre réseau domestique. Pour changer de réseau, cliquez sur « Passer en mode configuration Wi-Fi » : la montre redémarrera et relèvera le point d'accès",
+  "pt": "O relógio está conectado à sua rede doméstica. Para alterar a rede, clique em “Ir para o modo de configuração de Wi-Fi”: o relógio irá reiniciar e aumentar o ponto de acesso",
+  "es": "El reloj está conectado a su red doméstica. Para cambiar la red, haga clic en \"Ir al modo de configuración de Wi-Fi\": el reloj se reiniciará y activará el punto de acceso",
+  "it": "L'orologio è connesso alla rete domestica. Per cambiare rete, fai clic su \"Vai alla modalità di configurazione Wi-Fi\": l'orologio si riavvierà e alzerà il punto di accesso"
+ },
+ "Чтение": {
+  "en": "Reading",
+  "de": "Lesen",
+  "fr": "Lecture",
+  "pt": "Lendo",
+  "es": "leyendo",
+  "it": "Lettura"
+ },
+ "Широта": {
+  "en": "Latitude",
+  "de": "Breitengrad",
+  "fr": "Latitude",
+  "pt": "Latitude",
+  "es": "Latitud",
+  "it": "Latitudine"
+ },
+ "Экран при загрузке": {
+  "en": "Boot screen",
+  "de": "Startbildschirm",
+  "fr": "Écran de démarrage",
+  "pt": "Tela de inicialização",
+  "es": "Pantalla de inicio",
+  "it": "Schermata di avvio"
+ },
+ "Экраны в карусели": {
+  "en": "Screens in the carousel",
+  "de": "Bildschirme im Karussell",
+  "fr": "Écrans dans le carrousel",
+  "pt": "Telas no carrossel",
+  "es": "Pantallas en el carrusel",
+  "it": "Schermi nel carosello"
+ },
+ "Язык надписей на часах и описаний погоды": {
+  "en": "Language of inscriptions on watches and weather descriptions",
+  "de": "Sprache der Aufschriften auf Uhren und Wetterbeschreibungen",
+  "fr": "Langue des inscriptions sur les montres et descriptions météorologiques",
+  "pt": "Idioma das inscrições em relógios e descrições meteorológicas",
+  "es": "Idioma de las inscripciones en los relojes y descripciones meteorológicas.",
+  "it": "Lingua delle iscrizioni sugli orologi e descrizioni meteorologiche"
+ },
+ "Язык сохранён. Экран обновится в течение секунды.": {
+  "en": "Language saved. The screen will refresh within a second.",
+  "de": "Sprache gespeichert. Der Bildschirm wird innerhalb einer Sekunde aktualisiert.",
+  "fr": "Langue enregistrée. L'écran se rafraîchira dans une seconde.",
+  "pt": "Idioma salvo. A tela será atualizada em um segundo.",
+  "es": "Idioma guardado. La pantalla se actualizará en un segundo.",
+  "it": "Lingua salvata. Lo schermo si aggiornerà entro un secondo."
+ },
+ "Язык экрана": {
+  "en": "Screen language",
+  "de": "Bildschirmsprache",
+  "fr": "Langue de l'écran",
+  "pt": "Idioma da tela",
+  "es": "Idioma de la pantalla",
+  "it": "Lingua dello schermo"
+ },
+ "Яркость сохранена.": {
+  "en": "Brightness is preserved.",
+  "de": "Die Helligkeit bleibt erhalten.",
+  "fr": "La luminosité est préservée.",
+  "pt": "O brilho é preservado.",
+  "es": "Se conserva el brillo.",
+  "it": "La luminosità è preservata."
+ },
+ "байт) во второй слот?": {
+  "en": "byte) into the second slot?",
+  "de": "Byte) in den zweiten Slot?",
+  "fr": "octet) dans le deuxième emplacement ?",
+  "pt": "byte) no segundo slot?",
+  "es": "byte) en la segunda ranura?",
+  "it": "byte) nel secondo slot?"
+ },
+ "дБм": {
+  "en": "dBm",
+  "de": "dBm",
+  "fr": "dBm",
+  "pt": "dBm",
+  "es": "dBm",
+  "it": "dBm"
+ },
+ "дн.": {
+  "en": "days",
+  "de": "Tage",
+  "fr": "jours",
+  "pt": "dias",
+  "es": "dias",
+  "it": "giorni"
+ },
+ "и т. п. Пример": {
+  "en": "etc. Example",
+  "de": "usw. Beispiel",
+  "fr": "etc. Exemple",
+  "pt": "etc. Exemplo",
+  "es": "etc. Ejemplo",
+  "it": "ecc. Esempio"
+ },
+ "мин концентрации · серия:": {
+  "en": "min concentration series:",
+  "de": "Mindestkonzentrationsreihe:",
+  "fr": "série de concentrations minimales :",
+  "pt": "série de concentração mínima:",
+  "es": "serie de concentración mínima:",
+  "it": "serie di concentrazioni minime:"
+ },
+ "подключение к": {
+  "en": "connection to",
+  "de": "Verbindung zu",
+  "fr": "connexion à",
+  "pt": "conexão com",
+  "es": "conexión a",
+  "it": "connessione a"
+ },
+ "подключено к": {
+  "en": "connected to",
+  "de": "verbunden mit",
+  "fr": "connecté à",
+  "pt": "conectado a",
+  "es": "conectado a",
+  "it": "collegato a"
+ },
+ "с JSON:": {
+  "en": "with JSON:",
+  "de": "mit JSON:",
+  "fr": "avec JSON :",
+  "pt": "com JSON:",
+  "es": "con JSON:",
+  "it": "con JSON:"
+ },
+ "с)": {
+  "en": "c)",
+  "de": "c)",
+  "fr": "c)",
+  "pt": "c)",
+  "es": "c)",
+  "it": "c)"
+ },
+ "уже лежит в памяти после обновления.": {
+  "en": "is already in memory after the update.",
+  "de": "ist nach dem Update bereits im Speicher.",
+  "fr": "est déjà en mémoire après la mise à jour.",
+  "pt": "já está na memória após a atualização.",
+  "es": "ya está en la memoria después de la actualización.",
+  "it": "è già in memoria dopo l'aggiornamento."
+ },
+ "фокусов · всего:": {
+  "en": "focuses · total:",
+  "de": "Schwerpunkte · Gesamt:",
+  "fr": "axes · total :",
+  "pt": "focos · total:",
+  "es": "enfoques · total:",
+  "it": "focus · totale:"
+ },
+ "— без перепрошивки. Поддерживается подмножество формата оригинала:": {
+  "en": "- without flashing. A subset of the original format is supported:",
+  "de": "- ohne zu blinken. Eine Teilmenge des Originalformats wird unterstützt:",
+  "fr": "- sans clignoter. Un sous-ensemble du format d'origine est pris en charge :",
+  "pt": "- sem piscar. Um subconjunto do formato original é suportado:",
+  "es": "- sin parpadear. Se admite un subconjunto del formato original:",
+  "it": "- senza lampeggiare. È supportato un sottoinsieme del formato originale:"
+ },
+ "— выбери сеть —": {
+  "en": "— select a network —",
+  "de": "— Wählen Sie ein Netzwerk aus —",
+  "fr": "— sélectionnez un réseau —",
+  "pt": "— selecione uma rede —",
+  "es": "— seleccione una red —",
+  "it": "— seleziona una rete —"
+ },
+ "— нажми «Обновить список» —": {
+  "en": "— click “Update list” —",
+  "de": "— Klicken Sie auf „Liste aktualisieren“ —",
+  "fr": "— cliquez sur « Mettre à jour la liste » —",
+  "pt": "— clique em “Atualizar lista” —",
+  "es": "- haga clic en \"Actualizar lista\" -",
+  "it": "— fare clic su “Aggiorna elenco” —"
+ }
+}

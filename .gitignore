@@ -1,0 +1,13 @@
+# ESP-IDF build output and IDE state
+firmware/build/
+firmware/cmake-build-*/
+firmware/managed_components/
+firmware/.idea/
+firmware/sdkconfig.old
+firmware/tools/host_ui_preview/out/
+firmware/tools/host_ui_preview/*.exe
+*.log
+
+# Vendor stock-firmware dumps kept locally only
+stock-*.bin
+SHA256-stock-*.txt
