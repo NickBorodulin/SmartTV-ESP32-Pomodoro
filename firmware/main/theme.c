@@ -69,7 +69,8 @@ static const char *const k_color_keys[THEME_COLOR_COUNT] = {
     "bg", "text", "muted", "accent", "card", "line",
     "green", "amber", "cyan", "magenta", "pomo_bg", "pomo_dim",
     "pomo_muted", "pomo_text", "pomo_short", "pomo_long", "wx_bg",
-    "win95_teal"
+    "win95_teal", "flip_bg", "flip_card", "flip_text", "flip_muted",
+    "flip_short", "flip_top", "flip_bottom", "flip_fg"
 };
 static const char *const k_size_keys[THEME_FONT_COUNT] = {
     "clock", "date", "title", "label", "value", "hint"
@@ -98,6 +99,14 @@ static void cfg_defaults(theme_cfg_t *c)
     c->colors[THEME_COLOR_POMO_LONG] = TRGB565(79, 141, 255);
     c->colors[THEME_COLOR_WX_BG] = TRGB565(6, 16, 28);
     c->colors[THEME_COLOR_WIN95_TEAL] = TRGB565(0, 84, 84);
+    c->colors[THEME_COLOR_FLIP_BG] = TRGB565(0, 0, 0);
+    c->colors[THEME_COLOR_FLIP_CARD] = TRGB565(22, 22, 26);
+    c->colors[THEME_COLOR_FLIP_TEXT] = TRGB565(242, 242, 242);
+    c->colors[THEME_COLOR_FLIP_MUTED] = TRGB565(125, 125, 135);
+    c->colors[THEME_COLOR_FLIP_SHORT] = TRGB565(62, 207, 122);
+    c->colors[THEME_COLOR_FLIP_TOP] = TRGB565(46, 46, 52);
+    c->colors[THEME_COLOR_FLIP_BOTTOM] = TRGB565(37, 37, 42);
+    c->colors[THEME_COLOR_FLIP_FG] = TRGB565(244, 242, 234);
     c->sizes[THEME_FONT_CLOCK] = 5;
     c->sizes[THEME_FONT_DATE] = 2;
     c->sizes[THEME_FONT_TITLE] = 2;
@@ -593,6 +602,21 @@ static bool theme_check_files(const char *id, char *err, size_t errcap)
     return true;
 }
 
+/* Prefer the Windows 95 theme as the factory default, otherwise take the
+ * first installed theme. No theme is compiled into the UI as a special row. */
+static bool theme_pick_installed(char *out, size_t cap)
+{
+    theme_entry_t list[8];
+    const int n = theme_list(list, 8);
+    if (n <= 0) return false;
+    const char *pick = list[0].id;
+    for (int i = 0; i < n; ++i) {
+        if (strcmp(list[i].id, "win95") == 0) { pick = list[i].id; break; }
+    }
+    snprintf(out, cap, "%s", pick);
+    return true;
+}
+
 /* ---- icons and boot image ------------------------------------------- */
 
 static bool theme_load_icon(int idx)
@@ -723,6 +747,16 @@ bool theme_reload(void)
     ESP_LOGI(TAG, "theme '%s' loaded: boot_ms=%u, icons=%d", id,
              (unsigned)s_boot_ms, (int)s_active);
     return true;
+}
+
+bool theme_ensure_active(void)
+{
+    if (g_settings.theme_id[0] && theme_reload()) return true;
+    char pick[THEME_ID_MAX];
+    if (!theme_pick_installed(pick, sizeof(pick))) return false;
+    snprintf(g_settings.theme_id, sizeof(g_settings.theme_id), "%s", pick);
+    settings_save();
+    return theme_reload();
 }
 
 static uint32_t file_size_or_zero(const char *path)
@@ -949,19 +983,16 @@ bool theme_install_zip(const char *zip_path, char *out_id, size_t idcap,
 bool theme_apply(const char *id, char *err, size_t errcap)
 {
     if (err && errcap) err[0] = '\0';
-    if (!id) id = "";
-    if (id[0]) {
-        if (!theme_valid_id(id)) {
-            snprintf(err, errcap, "invalid theme id");
-            return false;
-        }
-        theme_cfg_t cfg;
-        if (!theme_load_cfg(id, &cfg, err, errcap)) return false;
-        char ferr[96];
-        if (!theme_check_files(id, ferr, sizeof(ferr))) {
-            snprintf(err, errcap, "%s", ferr);
-            return false;
-        }
+    if (!id || !theme_valid_id(id)) {
+        snprintf(err, errcap, "invalid theme id");
+        return false;
+    }
+    theme_cfg_t cfg;
+    if (!theme_load_cfg(id, &cfg, err, errcap)) return false;
+    char ferr[96];
+    if (!theme_check_files(id, ferr, sizeof(ferr))) {
+        snprintf(err, errcap, "%s", ferr);
+        return false;
     }
     char old[THEME_ID_MAX];
     snprintf(old, sizeof(old), "%s", g_settings.theme_id);
@@ -988,6 +1019,11 @@ bool theme_delete(const char *id, char *err, size_t errcap)
         snprintf(err, errcap, "invalid theme id");
         return false;
     }
+    theme_entry_t list[8];
+    if (theme_list(list, 8) <= 1) {
+        snprintf(err, errcap, "cannot delete the last installed theme");
+        return false;
+    }
     char dir[128];
     theme_dir_path(id, dir, sizeof(dir));
     struct stat st;
@@ -995,11 +1031,15 @@ bool theme_delete(const char *id, char *err, size_t errcap)
         snprintf(err, errcap, "theme is not installed");
         return false;
     }
+    const bool was_active = strcmp(g_settings.theme_id, id) == 0;
     theme_remove_known(id);
-    if (strcmp(g_settings.theme_id, id) == 0) {
-        g_settings.theme_id[0] = '\0';
-        settings_save();
-        theme_reload();
+    if (was_active) {
+        char pick[THEME_ID_MAX];
+        if (theme_pick_installed(pick, sizeof(pick))) {
+            snprintf(g_settings.theme_id, sizeof(g_settings.theme_id), "%s", pick);
+            settings_save();
+            theme_reload();
+        }
     }
     return true;
 }

@@ -1,4 +1,5 @@
 #include "flip_face.h"
+#include "theme.h"
 #include "flip_wx_icons.h"
 #include "display.h"
 #include "i18n.h"
@@ -22,11 +23,11 @@
 #define FL_PI 3.14159265358979f
 #define FLIP_CH 720
 
-static const uint16_t FL_BG = 0x0000;
-static const uint16_t FL_CARD = FL_RGB(22, 22, 26);
-static const uint16_t FL_TEXT = FL_RGB(242, 242, 242);
-static const uint16_t FL_MUTED = FL_RGB(125, 125, 135);
-static const uint16_t FL_SHORT = FL_RGB(62, 207, 122);
+#define FL_BG    theme_color(THEME_COLOR_FLIP_BG)
+#define FL_CARD  theme_color(THEME_COLOR_FLIP_CARD)
+#define FL_TEXT  theme_color(THEME_COLOR_FLIP_TEXT)
+#define FL_MUTED theme_color(THEME_COLOR_FLIP_MUTED)
+#define FL_SHORT theme_color(THEME_COLOR_FLIP_SHORT)
 
 static const int16_t FLIP_PT[588][2] = {
   {200, 720}, {162, 717}, {129, 709}, {100, 694}, {76, 674}, {57, 649}, {44, 619}, {36, 584},
@@ -116,7 +117,9 @@ static const int FL_DTOP = 17;           // topo do dígito dentro do cartão (d
 static const int FL_X0 = 8, FL_X1 = 124;     // cartão das horas e dos minutos
 static const int16_t FL_X[2] = {FL_X0, FL_X1};
 static const float FL_D = 14.0f * FL_HALF;  // distância do observador (perspectiva sutil)
-static const uint16_t FL_TOP = FL_RGB(46, 46, 52), FL_BOT = FL_RGB(37, 37, 42), FL_FG = FL_RGB(244, 242, 234);
+#define FL_TOP theme_color(THEME_COLOR_FLIP_TOP)
+#define FL_BOT theme_color(THEME_COLOR_FLIP_BOTTOM)
+#define FL_FG  theme_color(THEME_COLOR_FLIP_FG)
 static const uint8_t FL_CORNER[10] = {7, 5, 3, 2, 2, 1, 1, 0, 0, 0};  // recuo dos cantos arredondados (raio 10)
 
 static int s_band_y;
@@ -561,7 +564,20 @@ void flip_face_render(time_t now, int band_y)
         uint16_t step = (uint16_t)(fl_now_ms() / 150);
         flip_wx_icon(20, PL_Y + (PL_H - 24) / 2, 1, wx.code, day, step);
         s_wx_drawn_step = step;
-        fl_text_center(82, PL_Y + PL_H / 2 - 10, t, 3, FL_TEXT);
+        /* The icon occupies the left side and the card ends at x=115.
+         * Keep the whole value including "°" and a two-digit negative
+         * temperature (e.g. -25°) on the card.  Four characters at scale 3
+         * are 69 px wide; if an even longer value arrives, step down to
+         * scale 2/1. */
+        int fs = 3;
+        int tw = display_text_width_6x8(t, fs);
+        if (tw > 70 && fs > 1) { fs = 2; tw = display_text_width_6x8(t, fs); }
+        if (tw > 70 && fs > 1) { fs = 1; tw = display_text_width_6x8(t, fs); }
+        int tx = 82 - tw / 2;
+        if (tx < 46) tx = 46;
+        if (tx + tw > 116) tx = 116 - tw;
+        display_draw_text_6x8(tx, PL_Y + PL_H / 2 - (4 * fs - 2),
+                               t, fs, FL_TEXT);
     } else {
         fl_text_center(FL_X0 + FL_W / 2, PL_Y + PL_H / 2 - 4, "--", 1, FL_MUTED);
     }

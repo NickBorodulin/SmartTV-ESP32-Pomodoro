@@ -33,6 +33,14 @@ typedef enum {
     THEME_COLOR_POMO_LONG,
     THEME_COLOR_WX_BG,
     THEME_COLOR_WIN95_TEAL,
+    THEME_COLOR_FLIP_BG,
+    THEME_COLOR_FLIP_CARD,
+    THEME_COLOR_FLIP_TEXT,
+    THEME_COLOR_FLIP_MUTED,
+    THEME_COLOR_FLIP_SHORT,
+    THEME_COLOR_FLIP_TOP,
+    THEME_COLOR_FLIP_BOTTOM,
+    THEME_COLOR_FLIP_FG,
     THEME_COLOR_COUNT
 } theme_color_id_t;
 
@@ -62,6 +70,10 @@ void theme_ensure_dir(void);
 /* Re-read settings.theme_id from LittleFS and activate it (or fall back to
  * the built-in look). Returns true when no theme is active or it loaded. */
 bool theme_reload(void);
+
+/* Guarantee that an installed theme is active. If settings.theme_id is empty
+ * or broken, choose an installed theme (win95 when present) and persist it. */
+bool theme_ensure_active(void);
 
 const char *theme_active_id(void);
 const char *theme_active_name(void);

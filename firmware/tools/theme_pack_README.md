@@ -43,7 +43,7 @@ MyTheme/
     "line": "#243241"
   },
   "font": {
-    "family": "pixel8",
+    "family": "pixel",
     "sizes": {
       "clock": 5,
       "date": 2,
@@ -82,6 +82,13 @@ MyTheme/
 
 `id`: 1–24 символа, только `a-z`, `0-9`, `-` и `_`, первый символ не `_`.
 `name`: до 39 символов.
+
+Для оформления Flip доступны дополнительные необязательные ключи цветов:
+`flip_bg`, `flip_card`, `flip_text`, `flip_muted`, `flip_short`,
+`flip_top`, `flip_bottom`, `flip_fg` (если не задать — останутся значения
+Win95). Примеры готовых тем и их арт лежат в `firmware/themes/`; их ZIP
+собираются в `firmware/assets/themes/` и вшиваются в прошивку скриптом
+`tools/gen_bootstrap_assets.py`.
 
 ## Запуск
 

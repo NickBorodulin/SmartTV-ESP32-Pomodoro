@@ -1,5 +1,6 @@
 #include "storage.h"
 #include "assets_bootstrap.h"
+#include "theme.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +14,7 @@ static const char *TAG = "storage";
 static bool s_ok;
 
 #define STORAGE_PARTITION_LABEL "spiffs"
-#define STORAGE_ASSET_VERSION "0.13.0"
+#define STORAGE_ASSET_VERSION "0.14.0"
 #define STORAGE_VERSION_PATH STORAGE_MOUNT_POINT "/assets.version"
 
 static bool path_exists(const char *path)
@@ -103,6 +104,31 @@ static void seed_assets(void)
             ESP_LOGE(TAG, "could not seed %s", path);
             ok = false;
         }
+    }
+    /* Factory themes live as ordinary files in LittleFS.  Seed them as
+     * normal theme ZIPs (the same installer used by the web UI).  Never
+     * overwrite an already installed theme with the same id. */
+    theme_ensure_dir();
+    for (unsigned i = 0; i < bootstrap_themes_count; ++i) {
+        char dir[96], path[128];
+        snprintf(dir, sizeof(dir), "%s/%s", THEME_DIR, bootstrap_themes[i].id);
+        struct stat st;
+        if (stat(dir, &st) == 0) continue;
+        snprintf(path, sizeof(path), "%s/_seed_%s.zip", THEME_DIR,
+                 bootstrap_themes[i].id);
+        if (!write_file(path, bootstrap_themes[i].zip, bootstrap_themes[i].len)) {
+            ESP_LOGE(TAG, "could not write factory theme %s", bootstrap_themes[i].id);
+            ok = false;
+            continue;
+        }
+        char id[THEME_ID_MAX], name[THEME_NAME_MAX], err[96];
+        if (!theme_install_zip(path, id, sizeof(id), name, sizeof(name),
+                               err, sizeof(err))) {
+            ESP_LOGE(TAG, "could not install factory theme %s: %s",
+                     bootstrap_themes[i].id, err);
+            ok = false;
+        }
+        remove(path);
     }
     if (ok && !write_file(STORAGE_VERSION_PATH, STORAGE_ASSET_VERSION,
                           strlen(STORAGE_ASSET_VERSION))) {

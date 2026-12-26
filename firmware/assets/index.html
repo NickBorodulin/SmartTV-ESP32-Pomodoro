@@ -593,7 +593,6 @@ function renderThemes(j){
     }
     li.append(nm,btns); ul.appendChild(li);
   };
-  add('','Встроенная тема',active==='');
   for(const t of ((j&&j.themes)||[])) add(t.id,t.name,active===t.id);
 }
 

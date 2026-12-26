@@ -1,13 +1,45 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.13.0)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.14.0)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.13.0 (2026-12-26)
+## What's new in 0.14.0 (2026-12-26)
+
+- `pixel6x8_map.h`: map U+00B0 (`°`, UTF-8 C2 B0) to the original
+  CP437 0xF8 ring glyph.  `flip_face.c` now measures the temperature
+  string and uses scale 3 when it fits the available card width (four
+  chars such as `-25°` = 69 px); longer strings drop to scale 2/1.
+- Themes are now always real filesystem themes.  `theme_ensure_active()`
+  selects an installed theme (preferring `win95`) if `settings.theme_id`
+  is empty, and the HTML no longer renders a built-in-theme row.
+  `theme_delete()` refuses to delete the last installed theme and, when
+  deleting the active one, applies another installed theme.
+- `theme.h/.c`: added Flip palette keys (`flip_bg/card/text/muted/short/
+  top/bottom/fg`) and defaults; `flip_face.c` uses `theme_color()` for
+  all its palette constants.  `theme_pick_installed` and
+  `theme_ensure_active` handle selection.
+- Factory themes: `tools/gen_builtin_themes.py` generates editable
+  source themes in `firmware/themes/{win95,macos}` and STORE ZIPs in
+  `firmware/assets/themes/`.  `gen_bootstrap_assets.py` embeds those
+  ZIPs as `bootstrap_themes[]`.  `storage.c` seeds each one (using the
+  normal `theme_install_zip`) when its directory is missing; existing
+  themes/faces are not overwritten.  Win95 reproduces the previous
+  palette/icon/boot look; macOS is a new graphite-blue theme with
+  rounded app icons and Finder-like boot art.
+- `/api/themes` now starts with `win95` active.  The GUI lists
+  `macOS` and `Windows 95` as ordinary entries.  `theme_apply()` only
+  accepts an installed id (no empty built-in id).
+- Host UI preview stubs were updated for the theme-dependent calls and
+  now use the real original 6x8 glyph table and degree mapping.
+- Tested over OTA on the device: `win95` and `macos` seeded; `macos`
+  applied and `win95` restored; 8 face packages remained; heap ~95 KB;
+  `full_frame=false`.
+
+## What was new in 0.13.0 (2026-12-26)
 
 - New `theme.c/.h`: install/list/apply/delete themes under
   `/storage/themes/<id>/`. `theme.json` is validated with jsmn (format 1,

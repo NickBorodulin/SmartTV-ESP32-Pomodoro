@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "id": "win95",
+  "name": "Windows 95",
+  "version": "1.0",
+  "boot_ms": 5000,
+  "colors": {
+    "bg": "#0b0f14",
+    "text": "#ece7dc",
+    "muted": "#7d8fa2",
+    "accent": "#ff5a47",
+    "card": "#131c27",
+    "line": "#263442",
+    "green": "#5ac889",
+    "amber": "#ffb464",
+    "cyan": "#00dcff",
+    "magenta": "#ff2d9b",
+    "pomo_bg": "#000000",
+    "pomo_dim": "#1e1e22",
+    "pomo_muted": "#7d7d87",
+    "pomo_text": "#f2f2f2",
+    "pomo_short": "#3ecf7a",
+    "pomo_long": "#4f8dff",
+    "wx_bg": "#06101c",
+    "win95_teal": "#005454",
+    "flip_bg": "#000000",
+    "flip_card": "#16161a",
+    "flip_text": "#f2f2f2",
+    "flip_muted": "#7d7d87",
+    "flip_short": "#3ecf7a",
+    "flip_top": "#2e2e34",
+    "flip_bottom": "#25252a",
+    "flip_fg": "#f4f2ea"
+  },
+  "font": {
+    "family": "pixel",
+    "sizes": {
+      "clock": 5,
+      "date": 2,
+      "title": 2,
+      "label": 2,
+      "value": 7,
+      "hint": 1
+    }
+  },
+  "images": {
+    "boot": "art/boot.png",
+    "carousel.clock": "art/clock.png",
+    "carousel.focus": "art/focus.png",
+    "carousel.mini": "art/mini.png",
+    "carousel.weather": "art/weather.png",
+    "carousel.settings": "art/settings.png"
+  }
+}

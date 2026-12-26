@@ -8,6 +8,7 @@
 #include <time.h>
 #include "../../main/main.c"
 #include "../../main/font8x8.h"
+#include "../../main/font6x8.h"
 
 pomo_settings_t g_settings;
 static uint16_t fb[240 * 240];
@@ -90,7 +91,7 @@ int display_text_width_6x8(const char *t, int sc)
     if (!t || sc < 1) return 0;
     int n = 0;
     const unsigned char *p = (const unsigned char *)t;
-    while (*p) { hnext(&p); ++n; }
+    while (*p) { if (utf8ToCp437(&p)) ++n; }
     return n ? n * 6 * sc - sc : 0;
 }
 
@@ -100,20 +101,15 @@ void display_draw_text_6x8(int x, int y, const char *t, int sc, uint16_t c)
     const unsigned char *p = (const unsigned char *)t;
     int cx = x;
     while (*p) {
-        uint32_t cp = hnext(&p);
-        if (cp < 0x20) cp = '?';
-        const font8x8_glyph_t *g = font8x8_find((uint16_t)cp);
-        if (!g) g = font8x8_find('?');
-        for (int ry = 0; ry < 8; ++ry) {
-            uint8_t bits = g->rows[ry], nb = 0;
-            for (int rx = 0; rx < 6; ++rx) {
-                int lo = rx * 8 / 6, hi = (rx + 1) * 8 / 6;
-                for (int sx = lo; sx < hi; ++sx)
-                    if (bits & (1u << sx)) { nb |= (uint8_t)(1u << rx); break; }
+        const uint16_t code = utf8ToCp437(&p);
+        if (!code) continue;
+        const uint8_t *g = font6x8_glyph(code);
+        if (!g) continue;
+        for (int col = 0; col < 5; ++col) {
+            for (int row = 0; row < 8; ++row) {
+                if (g[col] & (1u << row))
+                    display_fill_rect(cx + col * sc, y + row * sc, sc, sc, c);
             }
-            for (int rx = 0; rx < 6; ++rx)
-                if (nb & (1u << rx))
-                    display_fill_rect(cx + rx * sc, y + ry * sc, sc, sc, c);
         }
         cx += 6 * sc;
     }
@@ -161,6 +157,8 @@ int facepack_list(facepack_entry_t *out, int max) { (void)out; (void)max; return
 bool facepack_is_builtin(const char *id) { (void)id; return true; }
 void facepack_sync(const char *id) { (void)id; }
 void facepack_reload(void) {}
+void facepack_data_init(void) {}
+bool facepack_pages_tick(void) { return false; }
 void vTaskDelay(uint32_t t) { (void)t; }
 void esp_restart(void) {}
 char *esp_err_to_name(esp_err_t e) { (void)e; return ""; }
@@ -185,6 +183,51 @@ bool wifi_in_setup_mode(void) { return false; }
 int web_start(void) { return 0; }
 void weather_init(void) {}
 void captive_portal_start(void) {}
+void theme_init(void) {}
+void theme_ensure_dir(void) {}
+bool theme_ensure_active(void) { return true; }
+bool theme_reload(void) { return true; }
+uint32_t theme_boot_ms(void) { return 5000; }
+bool theme_draw_boot_bmp(void) { return false; }
+bool theme_draw_carousel_icon(int screen, int x, int y, int scale)
+{ (void)screen; (void)x; (void)y; (void)scale; return false; }
+uint8_t theme_font_size(theme_font_role_t role)
+{
+    static const uint8_t sizes[] = {5, 2, 2, 2, 7, 1};
+    return (role >= 0 && role < THEME_FONT_COUNT) ? sizes[role] : 1;
+}
+uint16_t theme_color(theme_color_id_t id)
+{
+    switch (id) {
+    case THEME_COLOR_BG: return RGB565(11, 15, 20);
+    case THEME_COLOR_TEXT: return RGB565(236, 231, 220);
+    case THEME_COLOR_MUTED: return RGB565(125, 143, 162);
+    case THEME_COLOR_ACCENT: return RGB565(255, 90, 71);
+    case THEME_COLOR_CARD: return RGB565(19, 28, 39);
+    case THEME_COLOR_LINE: return RGB565(38, 52, 66);
+    case THEME_COLOR_GREEN: return RGB565(90, 200, 137);
+    case THEME_COLOR_AMBER: return RGB565(255, 180, 100);
+    case THEME_COLOR_CYAN: return RGB565(0, 220, 255);
+    case THEME_COLOR_MAGENTA: return RGB565(255, 45, 155);
+    case THEME_COLOR_POMO_BG: return RGB565(0, 0, 0);
+    case THEME_COLOR_POMO_DIM: return RGB565(30, 30, 34);
+    case THEME_COLOR_POMO_MUTED: return RGB565(125, 125, 135);
+    case THEME_COLOR_POMO_TEXT: return RGB565(242, 242, 242);
+    case THEME_COLOR_POMO_SHORT: return RGB565(62, 207, 122);
+    case THEME_COLOR_POMO_LONG: return RGB565(79, 141, 255);
+    case THEME_COLOR_WX_BG: return RGB565(6, 16, 28);
+    case THEME_COLOR_WIN95_TEAL: return RGB565(0, 84, 84);
+    case THEME_COLOR_FLIP_BG: return 0x0000;
+    case THEME_COLOR_FLIP_CARD: return RGB565(22, 22, 26);
+    case THEME_COLOR_FLIP_TEXT: return RGB565(242, 242, 242);
+    case THEME_COLOR_FLIP_MUTED: return RGB565(125, 125, 135);
+    case THEME_COLOR_FLIP_SHORT: return RGB565(62, 207, 122);
+    case THEME_COLOR_FLIP_TOP: return RGB565(46, 46, 52);
+    case THEME_COLOR_FLIP_BOTTOM: return RGB565(37, 37, 42);
+    case THEME_COLOR_FLIP_FG: return RGB565(244, 242, 234);
+    default: return 0;
+    }
+}
 const esp_partition_t *esp_ota_get_running_partition(void) { return 0; }
 esp_err_t esp_ota_get_state_partition(const esp_partition_t *p, esp_ota_img_states_t *s)
 { (void)p; (void)s; return 0; }

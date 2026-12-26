@@ -38,6 +38,14 @@ static inline uint16_t utf8ToCp437(const unsigned char **pp)
     CP437_RETURN(c);
   }
 
+  /* CP437 0xF8 is the small degree ring used by the original display.
+   * The original text() drew it through a separate degree() helper, so
+   * its UTF-8 lookup intentionally did not map U+00B0. */
+  if (c == 0xC2 && p[1] == 0xB0) {
+    p += 2;
+    CP437_RETURN(0xF8);
+  }
+
   if (c == 0xC3 && p[1] >= 0x80 && p[1] <= 0xBF) {
     const uint8_t d = p[1];
     p += 2;

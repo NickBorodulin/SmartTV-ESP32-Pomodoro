@@ -10,7 +10,44 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.13.0 (2026-12-26)
+## Current version — v0.14.0 (2026-12-26)
+
+What's new in 0.14.0:
+
+- **Degree symbol restored.** U+00B0 is now mapped to the original CP437
+  `0xF8` ring glyph, so `-4°`, `-25°`, `25°C` in Flip/weather/temps draw
+  the real degree. Flip's temperature field also adapts: four characters
+  such as `-25°` fit at scale 3 (69 px inside the card); longer values
+  drop to scale 2/1 instead of being clipped. UTF-8 mapping came from
+  the original project's `utf8_pixel.h`; the original `degree()` helper
+  was the reason this glyph was previously dropped by the font map.
+- **No "built-in theme" row.** Win95 is now an ordinary factory theme in
+  `/storage/themes/win95` and `macOS` is in `/storage/themes/macos`.
+  Both are seeded as normal ZIP-installed theme directories; the HTML
+  lists only installed themes and Win95 is selected when no theme id is
+  active. Deleting the active theme switches to another installed one;
+  deleting the last installed theme is refused.
+- **New macOS theme:** graphite/blue dark palette, rounded macOS-style
+  carousel icons (clock, stopwatch focus, Launchpad-like mini apps,
+  weather, settings), Finder-like boot image. Win95 theme reproduces
+  the previous palette (including the Flip palette fields) and uses the
+  original Win95 icons and boot gradient/logo.
+- **Flip is themeable too:** new optional `flip_bg`, `flip_card`,
+  `flip_text`, `flip_muted`, `flip_short`, `flip_top`, `flip_bottom`,
+  `flip_fg` colour keys. Themes can still set the shared six colours;
+  Flip fields default to the old values if omitted.
+- **Factory theme generator:** `firmware/tools/gen_builtin_themes.py`
+  regenerates both source themes and `firmware/assets/themes/*.theme.zip`;
+  `gen_bootstrap_assets.py` embeds those ZIPs into the firmware and
+  `storage.c` seeds them once on first boot/asset update. Existing
+  installed themes and face JSONs (including `temps.json`) are not
+  overwritten.
+- OTA v0.14.0 verified on the device: both factory themes appeared,
+  `win95` became active by default, `macos` applied and `win95`
+  restored, user face packages stayed intact (8 entries), and the
+  device reported ~95 KB free heap with `full_frame=false`.
+
+## What was in v0.13.0 (2026-12-26)
 
 What's new in 0.13.0:
 
@@ -568,13 +605,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.13.0 (OTA, without cable)
+### How to update to v0.14.0 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.13.0-ota.bin`](dist/pomodoro-0.13.0-ota.bin)
-   (1,425,904 bytes) and click “Update”.
-3. After rebooting, the version should become `0.13.0`; HTML is updated
+   [`dist/pomodoro-0.14.0-ota.bin`](dist/pomodoro-0.14.0-ota.bin)
+   (1,807,920 bytes) and click “Update”.
+3. After rebooting, the version should become `0.14.0`; HTML is updated
    automatically. Existing installed JSON packages (including an edited
    `temps.json`) are preserved. Settings and themes are preserved too.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
@@ -587,13 +624,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.13.0-ota.bin`](dist/pomodoro-0.13.0-ota.bin) | app image for OTA (1,425,904 bytes) |
-| [`dist/pomodoro-0.13.0-factory.bin`](dist/pomodoro-0.13.0-factory.bin) | full image for flashing cable with 0x0 (1,491,440 bytes) |
+| [`dist/pomodoro-0.14.0-ota.bin`](dist/pomodoro-0.14.0-ota.bin) | app image for OTA (1,807,920 bytes) |
+| [`dist/pomodoro-0.14.0-factory.bin`](dist/pomodoro-0.14.0-factory.bin) | full image for flashing cable with 0x0 (1,873,456 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.13.0: `6a270d002c726364e1f3c89215c1955e7b42102189c0bdc1229d01bc49b3f476`
+SHA-256 OTA v0.14.0: `dfcd538d112632b63f6748ee8920757a67f774ec4f6a36aef39db99f0d513181`
 
-`dist/` also contains images v0.12.3, v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.13.0, v0.12.3, v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 
