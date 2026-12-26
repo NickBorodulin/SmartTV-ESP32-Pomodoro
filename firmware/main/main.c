@@ -1,5 +1,5 @@
 /*
- * Pomodoro v0.12.0
+ * Pomodoro v0.12.3
  *
  * ESP32 firmware for the GeekMagic SmallTV Pro.
  *   - CLOCK mode: station-only Wi-Fi, NTP clock on the 240x240 ST7789;
@@ -928,7 +928,7 @@ static void render_ui(void)
 #define QR_H 240
 #define QR_STRIDE (QR_W / 8)
 
-static uint8_t s_qr[QR_STRIDE * QR_H];
+static uint8_t *s_qr;
 
 static bool load_qr_from_storage(void)
 {
@@ -937,12 +937,17 @@ static bool load_qr_from_storage(void)
         ESP_LOGE(TAG, "cannot open %s", STORAGE_QR_PATH);
         return false;
     }
-    size_t n = fread(s_qr, 1, sizeof(s_qr), f);
+    size_t bytes = (size_t)QR_STRIDE * QR_H;
+    uint8_t *buf = malloc(bytes);
+    if (!buf) { fclose(f); return false; }
+    size_t n = fread(buf, 1, bytes, f);
     fclose(f);
-    if (n != sizeof(s_qr)) {
-        ESP_LOGE(TAG, "bad QR image size %u (wanted %u)", (unsigned)n, (unsigned)sizeof(s_qr));
+    if (n != bytes) {
+        ESP_LOGE(TAG, "bad QR image size %u (wanted %u)", (unsigned)n, (unsigned)bytes);
+        free(buf);
         return false;
     }
+    s_qr = buf;
     return true;
 }
 
@@ -960,6 +965,8 @@ static void render_setup_screen(void)
             centered_text(226, "Pomodoro-Setup  pomodoro", 1, COL_TITLE);
             display_flush();
         }
+        free(s_qr);
+        s_qr = NULL;
         ESP_LOGI(TAG, "setup QR screen drawn from %s", STORAGE_QR_PATH);
         return;
     }
@@ -1124,7 +1131,10 @@ void app_main(void)
     if (splash_elapsed < BOOT_SPLASH_MS) {
         vTaskDelay(pdMS_TO_TICKS(BOOT_SPLASH_MS - splash_elapsed));
     }
-    display_try_full_frame();
+    /* Full-frame buffer temporarily disabled: after adding multi-query
+     * selectors it leaves too little contiguous heap for facepack
+     * listing/upload (Web returns "out of memory for parser"). */
+    /* display_try_full_frame(); */
 
     if (wifi_in_setup_mode()) {
         ESP_LOGI(TAG, "SETUP mode: AP '%s' (%s), QR on screen, page http://%s/",

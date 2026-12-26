@@ -32,12 +32,12 @@
 
 static const char *TAG = "facepack";
 
-#define FP_MAX_TOKENS   1024
+#define FP_MAX_TOKENS   528   /* temps.json uses 513; keep headroom for listing */
 #define FP_MAX_LAYERS   24
 #define FP_MAX_SPRITES  3
 #define FP_SPRITE_DIM   24
-#define FP_MAX_TEXT     96
-#define FP_MAX_WHEN     64
+#define FP_MAX_TEXT     64
+#define FP_MAX_WHEN     32
 #define FP_MAX_PAL      15
 #define FP_DATA_URL_MAX 220
 #define FP_DATA_TOKEN_MAX 160
@@ -93,9 +93,9 @@ typedef struct {
     char text[FP_MAX_TEXT];
     char when[FP_MAX_WHEN];
     char sprite[16];
-    char value_ref[48];
-    char max_ref[48];
-    char path[48];
+    char value_ref[32];
+    char max_ref[32];
+    char path[32];
     uint8_t rows;
     int16_t row_h;
 } fp_layer_t;
@@ -180,6 +180,8 @@ static uint32_t s_data_attempted_ms;
 static char *s_data_body;
 static jsmntok_t *s_data_toks;
 static int s_data_ntok;
+static volatile bool s_data_last_ok;
+static volatile uint32_t s_data_last_ms;
 
 static bool fp_json_get(const char *path, char *out, size_t cap);
 static int fp_json_array_count(const char *path);
@@ -1259,6 +1261,8 @@ static void fp_data_update_source(void)
         s_data_body = NULL;
         s_data_toks = NULL;
         s_data_ntok = 0;
+        s_data_last_ok = false;
+        s_data_last_ms = 0;
         changed = true;
     }
     xSemaphoreGive(s_data_lock);
@@ -1809,6 +1813,8 @@ static void fp_data_task(void *arg)
                 }
                 free(body);
                 free(toks);
+                s_data_last_ok = ok;
+                s_data_last_ms = fp_uptime_ms();
                 ESP_LOGI(TAG, "JSON data fetch: %s (%d bytes)",
                          ok ? "ok" : "failed", len);
             }
@@ -1829,6 +1835,14 @@ void facepack_data_init(void)
         ESP_LOGE(TAG, "failed to create JSON data task");
         s_data_task = NULL;
     }
+}
+
+bool facepack_data_last_ok(void) { return s_data_last_ok; }
+
+uint32_t facepack_data_last_age_s(void)
+{
+    if (!s_data_last_ms) return 0xFFFFFFFFu;
+    return (fp_uptime_ms() - s_data_last_ms) / 1000u;
 }
 
 static void resolve_token(const char *name, char *out, size_t cap,

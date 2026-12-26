@@ -37,6 +37,8 @@ void facepack_reload(void);
 /* Start the background JSON data fetcher used by package `data.url`. Call
  * once from the application after Wi-Fi/weather initialisation. */
 void facepack_data_init(void);
+bool facepack_data_last_ok(void);
+uint32_t facepack_data_last_age_s(void);
 
 /* Active package (only valid after a successful facepack_sync). */
 bool facepack_active(void);

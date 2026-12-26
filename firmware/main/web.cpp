@@ -212,7 +212,8 @@ static esp_err_t info_get_handler(httpd_req_t *req)
                       "\"screen_hidden\":%u,\"mini_order\":\"%s\","
                       "\"weather_lat\":%.4f,\"weather_lon\":%.4f,"
                       "\"weather_units\":%u,\"weather_rain\":%u,\"weather_city\":\"%s\","
-                      "\"brightness_now\":%u,\"full_frame\":%s,\"heap\":%u,\"screen\":%u",
+                      "\"brightness_now\":%u,\"full_frame\":%s,\"heap\":%u,\"screen\":%u,"
+                      "\"data_ok\":%s,\"data_age_s\":%u",
                       (unsigned)g_settings.brightness,
                       (unsigned)g_settings.work_min,
                       (unsigned)g_settings.short_min,
@@ -247,7 +248,9 @@ static esp_err_t info_get_handler(httpd_req_t *req)
                       (unsigned)settings_effective_brightness(),
                       display_full_frame() ? "true" : "false",
                       (unsigned)esp_get_free_heap_size(),
-                      (unsigned)app_current_screen());
+                      (unsigned)app_current_screen(),
+                      facepack_data_last_ok() ? "true" : "false",
+                      (unsigned)facepack_data_last_age_s());
 
     pomo_snapshot_t snap;
     pomodoro_snapshot(&snap);

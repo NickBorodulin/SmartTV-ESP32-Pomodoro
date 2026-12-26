@@ -1,13 +1,37 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.12.0)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.12.3)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.12.0 (2026-12-26)
+## What's fixed in 0.12.3 (2026-12-26)
+
+- v0.12.0–v0.12.2 suffered a memory regression. `facepack_list()` and
+  `facepack_install_json()` allocate a temporary `facepack_t` plus the
+  jsmn token array. With `s_qr` still static and the full-frame display
+  buffer active, free heap fell to ~22–33 KB with no contiguous 8–10 KB
+  block: /api/faces returned only built-ins and uploads failed with
+  "out of memory for parser".
+- `app_main()` no longer calls `display_try_full_frame()` for now
+  (temporary; full-frame code remains in display.c). The device uses the
+  16-row band renderer and has ~90–112 KB free heap. `/api/info` shows
+  `full_frame=false`.
+- Memory reductions: `FP_MAX_TOKENS` 1024→528 (temps.json uses 513),
+  `FP_MAX_TEXT` 96→64, `FP_MAX_WHEN` 64→32, `value_ref`/`max_ref`/`path`
+  48→32; `s_qr` is now a pointer allocated only in `load_qr_from_storage()`
+  and freed after the setup screen draws. Static DRAM: ~119 KB → ~109 KB.
+- `/api/info` adds `data_ok` and `data_age_s`, updated after every data
+  fetch (also cleared when the source changes).
+- Tested on the actual device after OTA to 0.12.3: `/api/faces` returned
+  8 entries (3 builtins + balance/demo-home/demo-neon/temps/terminal),
+  still 8 after the web screen switch to MINI; `balance.json` upload
+  returned 200; with `temps` active `data_ok=true` and `data_age_s`
+  reset 0→5→0 during a 15-second observation.
+
+## What was in 0.12.0 (2026-12-26)
 
 - `facepack.c/.h`: `data.select` can be one query object or an array of
   up to 5. New `parse_selects()` and `parse_select_one()` implement:

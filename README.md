@@ -10,7 +10,37 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.12.0 (2026-12-26)
+## Current version — v0.12.3 (2026-12-26)
+
+What's fixed in 0.12.3:
+
+- **v0.12.0–v0.12.2 must not be flashed.** After the multi-query selector
+  arrays grew, `facepack_list()` no longer had enough contiguous heap while
+  the full-frame display buffer was active. Result: `/api/faces` returned
+  only the three built-in clocks, the Mini screen said "no mini-apps", the
+  Settings HTML showed no JSON clocks/mini-apps, and uploads failed with
+  `out of memory for parser`. v0.12.2 reduced the parser allocations, but
+  the heap was still too fragmented.
+- **The full-frame display buffer is temporarily disabled** in v0.12.3
+  (the `display_try_full_frame()` call in `app_main` is commented out).
+  The device now uses the normal 16-row band renderer; free heap is around
+  90–112 KB instead of ~30 KB, and JSON package listing/upload works again.
+  `/api/info` reports `full_frame=false`.
+- `facepack_t` and parser buffers were reduced: `FP_MAX_TOKENS` 1024→528
+  (`temps.json` uses 513), `FP_MAX_TEXT` 96→64, `FP_MAX_WHEN` 64→32,
+  `value_ref`/`max_ref`/`path` 48→32. The 7.2 KB static QR bitmap is now
+  allocated only while the Setup QR screen is drawn and freed immediately.
+  Static DRAM dropped from ~119 KB to ~109 KB.
+- **Fetch diagnostics were added to `/api/info`:** `data_ok` (last fetch
+  success) and `data_age_s` (seconds since the last fetch attempt).
+- Verified on the actual device after OTA to v0.12.3:
+  - `faces count=8` (3 built-in clocks + `balance`, `demo-home`,
+    `demo-neon`, `temps`, `terminal`), before and after switching to MINI;
+  - uploading `balance.json` returns `200 ok`;
+  - with `temps` active, `data_ok=true` and `data_age_s` repeatedly resets
+    (0 → 5 → 0), so the LHM JSON is re-fetched successfully every 10 s.
+
+## What was in v0.12.0 (2026-12-26, superseded by v0.12.3)
 
 What's new in 0.12.0:
 
@@ -498,13 +528,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.12.0 (OTA, without cable)
+### How to update to v0.12.3 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.12.0-ota.bin`](dist/pomodoro-0.12.0-ota.bin)
-   (1,401,296 bytes) and click “Update”.
-3. After rebooting, the version should become `0.12.0`; HTML and the
+   [`dist/pomodoro-0.12.3-ota.bin`](dist/pomodoro-0.12.3-ota.bin)
+   (1,401,424 bytes) and click “Update”.
+3. After rebooting, the version should become `0.12.3`; HTML and the
    built-in JSON packages, including the new “PC Temperatures”, are
    updated automatically. Settings and installed packages are preserved.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
@@ -517,13 +547,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.12.0-ota.bin`](dist/pomodoro-0.12.0-ota.bin) | app image for OTA (1,401,296 bytes) |
-| [`dist/pomodoro-0.12.0-factory.bin`](dist/pomodoro-0.12.0-factory.bin) | full image for flashing cable with 0x0 (1,466,832 bytes) |
+| [`dist/pomodoro-0.12.3-ota.bin`](dist/pomodoro-0.12.3-ota.bin) | app image for OTA (1,401,424 bytes) |
+| [`dist/pomodoro-0.12.3-factory.bin`](dist/pomodoro-0.12.3-factory.bin) | full image for flashing cable with 0x0 (1,466,960 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.12.0: `b9f6bdceb9936738d4b8f538be43f9cf3e9d0f2649252032085a89ce50dc4bba`
+SHA-256 OTA v0.12.3: `c333bd2290414ab7edbf104a70c3d942662438f1013647f9c0b8f7a4351eb2b5`
 
-`dist/` also contains images v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 
