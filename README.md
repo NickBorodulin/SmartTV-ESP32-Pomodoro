@@ -5,7 +5,7 @@
 Custom firmware for **GeekMagic SmallTV Pro (ESP32)**: flip clock, Pomodoro
 timer, weather, JSON mini-apps, web control panel and OTA updates.
 
-`#geek_mahik_pro` · `#esp32` · `#esp-idf` · `#pomodoro` · `#flipclock` ·
+`#geek_magik_pro` · `#esp32` · `#esp-idf` · `#pomodoro` · `#flipclock` ·
 `#smartclock` · `#st7789` · `#opensource`
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
