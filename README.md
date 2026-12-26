@@ -10,9 +10,48 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.11.0 (2026-12-26)
+## Current version — v0.12.0 (2026-12-26)
 
-What's new in 0.11.0:
+What's new in 0.12.0:
+
+- **`data.select` can now be a list of queries with context filters.**
+  Each query supports `into`, `match` (1 direct field), `within` (1 field of
+  an ancestor object), `include` (up to 4 values, OR within the same field),
+  `exclude` (up to 3 values), `fields` (up to 3 mappings) and `group`
+  (up to 2 fields copied from the matching ancestor). Results are emitted
+  as named arrays: `{"motherboard":[...],"ssd":[...],...}`. A single query
+  object remains accepted. Up to 5 queries / 8 distinct captured fields.
+- **Pages are described in JSON.** Top-level `pages` is a 1..4 element
+  array; each page has `seconds` (1..3600) and `layers`. The old single
+  `layers` field is still a one-page package. All page layers share the
+  24-layer budget. On the Mini screen the active package cycles its pages
+  using each page's own interval, starts with page 0 when entered, and
+  wraps; the tap still switches to the next mini-app. Page dots are drawn
+  automatically at the bottom centre.
+- **Temperature mini-app reworked into two pages** (10 s each):
+  page 1 has four cards SSD / CPU / GPU / HDD, page 2 has a large
+  motherboard card. The JSON uses 5 generic queries:
+  - motherboard: `within.HardwareId=/motherboard`, exclude
+    `Text=Temperature #3` → 3 temperatures;
+  - SSD: `within.HardwareId=/nvme/2`, exclude SensorIds
+    `/nvme/2/temperature/2`, `/10`, `/11` → 3 temperatures;
+  - CPU: `within.HardwareId=/amdcpu/0` → 1;
+  - GPU: `within.HardwareId=/gpu-nvidia/0` → 2;
+  - HDD: the two SensorIds `/hdd/0/temperature/0` and
+    `/hdd/1/temperature/0` → 2 records.
+  Hardware names come from the ancestor `Text` (`MSI X470 GAMING PLUS MAX
+  (MS-7B79)`, `KINGSTON SNV3S1000G`, `AMD Ryzen 5 2600X`, `NVIDIA GeForce
+  RTX 5060 Ti`, `ST4000DM004-2U9104`, `WDC WD7501AALS-00J7B0`). Labels
+  are ordinary text layers in the package JSON and can be changed freely.
+- **Settings → "Device screen"** now has five buttons for the device
+  screens. Pressing one sends `POST /api/screen?value=0..4`; the main loop
+  switches the screen immediately without reboot. Hidden screens are
+  disabled in the UI and rejected by the API. The active screen is
+  highlighted; `/api/info` now includes `screen` (0..4).
+- v0.11.0's generic `data.select` and all earlier fixes remain; v0.9.2
+  stays withdrawn (40 MHz SPI remains the working value).
+
+What was in 0.11.0:
 
 - **JSON packages now declare their kind.** Add top-level
   `"kind": "clock" | "app" | "weather"`. Packages without `kind` keep the
@@ -459,13 +498,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.11.0 (OTA, without cable)
+### How to update to v0.12.0 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.11.0-ota.bin`](dist/pomodoro-0.11.0-ota.bin)
-   (1,384,688 bytes) and click “Update”.
-3. After rebooting, the version should become `0.11.0`; HTML and the
+   [`dist/pomodoro-0.12.0-ota.bin`](dist/pomodoro-0.12.0-ota.bin)
+   (1,401,296 bytes) and click “Update”.
+3. After rebooting, the version should become `0.12.0`; HTML and the
    built-in JSON packages, including the new “PC Temperatures”, are
    updated automatically. Settings and installed packages are preserved.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
@@ -478,13 +517,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.11.0-ota.bin`](dist/pomodoro-0.11.0-ota.bin) | app image for OTA (1,384,688 bytes) |
-| [`dist/pomodoro-0.11.0-factory.bin`](dist/pomodoro-0.11.0-factory.bin) | full image for flashing cable with 0x0 (1,450,224 bytes) |
+| [`dist/pomodoro-0.12.0-ota.bin`](dist/pomodoro-0.12.0-ota.bin) | app image for OTA (1,401,296 bytes) |
+| [`dist/pomodoro-0.12.0-factory.bin`](dist/pomodoro-0.12.0-factory.bin) | full image for flashing cable with 0x0 (1,466,832 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.11.0: `a39edead74772c4804f313c7a54228dfcdbc95f5a7d1715af4679d6c49b24510`
+SHA-256 OTA v0.12.0: `b9f6bdceb9936738d4b8f538be43f9cf3e9d0f2649252032085a89ce50dc4bba`
 
-`dist/` also contains images v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 

@@ -45,6 +45,7 @@ int esp_http_client_get_status_code(esp_http_client_handle_t c) { (void)c; retur
 int esp_http_client_close(esp_http_client_handle_t c) { (void)c; return 0; }
 int esp_http_client_cleanup(esp_http_client_handle_t c) { (void)c; return 0; }
 esp_err_t esp_crt_bundle_attach(void *conf) { (void)conf; return 0; }
+int64_t esp_timer_get_time(void) { return 0; }
 
 static void path_tests(void)
 {
@@ -110,21 +111,24 @@ static void generic_select_test(void)
     snprintf(cfg.field_src[1], sizeof(cfg.field_src[1]), "reading");
     snprintf(cfg.field_dst[1], sizeof(cfg.field_dst[1]), "value");
     fp_sel_parser_t *p = calloc(1, sizeof(*p));
-    char out[512];
-    bool ok = p && sel_begin(p, &cfg, out, sizeof(out));
+    bool ok = p && sel_begin(p, &cfg, 1);
     for (const char *s = src; ok && *s; ++s) ok = sel_feed_char(p, *s);
-    ok = ok && p->sp == 0 && !p->in_str && p->matched == 2 && sel_puts(p, "]}");
-    if (ok) out[p->pos] = '\0';
+    int out_len = 0;
+    char *out = ok ? sel_build_result(p, &out_len) : NULL;
+    ok = ok && p->sp == 0 && !p->in_str && p->matched[0] == 2 && out != NULL;
     static const char *want =
         "{\"metrics\":[{\"name\":\"CPU\",\"value\":\"41.5\"},"
         "{\"name\":\"GPU\",\"value\":\"55.0\"}]}";
     ok = ok && strcmp(out, want) == 0;
-    printf("generic select (different schema) tests: %s\n", ok ? "OK" : "FAIL");
+    printf("generic select (different schema) tests: %s (matched=%d)\n",
+           ok ? "OK" : "FAIL", p && p->ncfg ? p->matched[0] : -1);
+    free(out);
+    sel_free(p);
     free(p);
     if (!ok) exit(1);
 }
 
-static bool select_tests(const char *path, const fp_select_t *cfg)
+static bool select_tests(const char *path, const facepack_t *pk)
 {
     FILE *f = fopen(path, "rb");
     if (!f) return false;
@@ -138,17 +142,14 @@ static bool select_tests(const char *path, const fp_select_t *cfg)
     fclose(f);
 
     fp_sel_parser_t *sp = calloc(1, sizeof(*sp));
-    char *compact = malloc(FP_DATA_BODY_MAX + 1);
-    bool ok = sp && compact && sel_begin(sp, cfg, compact, FP_DATA_BODY_MAX + 1);
+    bool ok = sp && sel_begin(sp, pk->select, pk->n_select);
     for (long i = 0; ok && i < len; ++i) ok = sel_feed_char(sp, raw[i]);
-    ok = ok && sp->sp == 0 && !sp->in_str && sp->matched == 15;
+    int total = 0;
+    for (int i = 0; sp && i < pk->n_select; ++i) total += sp->matched[i];
+    ok = ok && sp->sp == 0 && !sp->in_str && total == 11;
     int compact_len = 0;
-    if (ok && sel_puts(sp, "]}")) {
-        compact[sp->pos] = '\0';
-        compact_len = sp->pos;
-    } else {
-        ok = false;
-    }
+    char *compact = ok ? sel_build_result(sp, &compact_len) : NULL;
+    ok = ok && compact != NULL;
     if (ok) {
         jsmntok_t *toks = calloc(FP_DATA_TOKENS, sizeof(*toks));
         if (!toks) ok = false;
@@ -162,21 +163,41 @@ static bool select_tests(const char *path, const fp_select_t *cfg)
             s_data_ntok = n;
             s_data_lock = (SemaphoreHandle_t)1;
             char nm[80] = "", v[80] = "";
-            ok = ok && fp_json_array_count("temps") == 15;
-            ok = ok && fp_json_get("temps[4].name", nm, sizeof(nm)) &&
+            ok = ok && fp_json_array_count("motherboard") == 3;
+            ok = ok && fp_json_array_count("ssd") == 3;
+            ok = ok && fp_json_array_count("cpu") == 1;
+            ok = ok && fp_json_array_count("gpu") == 2;
+            ok = ok && fp_json_array_count("hdd") == 2;
+            ok = ok && fp_json_get("motherboard[0].group", nm, sizeof(nm)) &&
+                 strcmp(nm, "MSI X470 GAMING PLUS MAX (MS-7B79)") == 0;
+            ok = ok && fp_json_get("motherboard[2].name", nm, sizeof(nm)) &&
+                 strcmp(nm, "Temperature #5") == 0;
+            ok = ok && fp_json_get("hdd[1].group", nm, sizeof(nm)) &&
+                 strcmp(nm, "WDC WD7501AALS-00J7B0") == 0;
+            ok = ok && fp_json_get("ssd[0].name", nm, sizeof(nm)) &&
+                 strcmp(nm, "Composite Temperature") == 0;
+            ok = ok && fp_json_get("ssd[2].id", v, sizeof(v)) &&
+                 strcmp(v, "/nvme/2/temperature/3") == 0;
+            ok = ok && fp_json_get("cpu[0].name", nm, sizeof(nm)) &&
                  strcmp(nm, "Core (Tctl/Tdie)") == 0;
-            ok = ok && fp_json_get("temps[4].value", v, sizeof(v)) &&
+            ok = ok && fp_json_get("gpu[0].name", nm, sizeof(nm)) &&
+                 strcmp(nm, "GPU Core") == 0;
+            ok = ok && fp_json_get("gpu[1].name", nm, sizeof(nm)) &&
+                 strcmp(nm, "GPU Memory Junction") == 0;
+            ok = ok && fp_json_get("motherboard[0].value", v, sizeof(v)) &&
                  strstr(v, "°C") != NULL;
-            printf("select stream tests: %s (objects=%d, compact=%d bytes, name=%s, value=%s)\n",
-                   ok ? "OK" : "FAIL", sp->matched, compact_len, nm, v);
+            ok = ok && fp_json_get("hdd[1].group", nm, sizeof(nm));
+            printf("multi-select stream tests: %s (records=%d, compact=%d bytes, hdd1=%s, value=%s)\n",
+                   ok ? "OK" : "FAIL", total, compact_len, nm, v);
             free(toks);
             s_data_toks = NULL;
             s_data_body = NULL;
         }
     } else {
-        printf("select stream tests: FAIL (objects=%d)\n", sp ? sp->matched : -1);
+        printf("multi-select stream tests: FAIL (records=%d)\n", total);
     }
     free(compact);
+    sel_free(sp);
     free(sp);
     free(raw);
     return ok;
@@ -202,12 +223,18 @@ int main(int argc, char **argv)
     char err[128] = "";
     bool ok = fp_parse(buf, (size_t)len, p, err, sizeof(err));
     printf("%s: %s", argv[1], ok ? "OK" : "FAIL");
-    if (ok) printf(" id=%s kind=%s name=%s layers=%u external=%d", p->id,
+    if (ok) printf(" id=%s kind=%s name=%s layers=%u pages=%u selects=%u external=%d", p->id,
                    facepack_kind_name(p->kind), p->name,
-                   (unsigned)p->n_layers, (int)p->uses_external);
+                   (unsigned)p->n_layers, (unsigned)p->n_pages,
+                   (unsigned)p->n_select, (int)p->uses_external);
     else printf(" error=%s", err);
     printf("\n");
-    if (ok && argc >= 3) ok = select_tests(argv[2], &p->select);
+    if (ok && p->n_pages != 2) ok = false;
+    if (ok && (!p->n_pages || p->pages[0].seconds != 10 || p->pages[1].seconds != 10)) ok = false;
+    if (ok) printf("pages: %u / %u layers, %u / %u seconds\n",
+                   (unsigned)p->pages[0].count, (unsigned)p->pages[1].count,
+                   (unsigned)p->pages[0].seconds, (unsigned)p->pages[1].seconds);
+    if (ok && argc >= 3) ok = select_tests(argv[2], p);
     free(p);
     free(buf);
     return ok ? 0 : 1;

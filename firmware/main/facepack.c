@@ -45,12 +45,20 @@ static const char *TAG = "facepack";
 #define FP_DATA_PREFIX_MAX 24
 #define FP_DATA_BODY_MAX 8192
 #define FP_DATA_TOKENS 512
-#define FP_SELECT_MAX_MATCH 2
-#define FP_SELECT_MAX_FIELDS 4
-#define FP_SELECT_KEY_MAX 24
-#define FP_SELECT_VALUE_MAX 48
+#define FP_SELECT_MAX_QUERIES 5
+#define FP_SELECT_MAX_MATCH 1
+#define FP_SELECT_MAX_FIELDS 3
+#define FP_SELECT_MAX_WITHIN 1
+#define FP_SELECT_MAX_GROUP 2
+#define FP_SELECT_MAX_INCLUDE 4
+#define FP_SELECT_MAX_EXCLUDE 3
+#define FP_SELECT_MAX_KEYS 8
+#define FP_SELECT_PART_MAX 1024
+#define FP_SELECT_KEY_MAX 16
+#define FP_SELECT_VALUE_MAX 36
 #define FP_SELECT_INTO_MAX 24
 #define FP_SELECT_STACK 16
+#define FP_MAX_PAGES 4
 
 enum {
     FP_KIND_UNSET = 255,
@@ -104,13 +112,26 @@ typedef struct {
  * walks every object recursively, matches objects by scalar string fields
  * and emits matching objects as a compact array understood by {json.*}. */
 typedef struct {
-    uint8_t n_match, n_fields;
+    uint8_t n_match, n_within, n_fields, n_group, n_include, n_exclude;
     char match_key[FP_SELECT_MAX_MATCH][FP_SELECT_KEY_MAX];
     char match_val[FP_SELECT_MAX_MATCH][FP_SELECT_VALUE_MAX];
+    char within_key[FP_SELECT_MAX_WITHIN][FP_SELECT_KEY_MAX];
+    char within_val[FP_SELECT_MAX_WITHIN][FP_SELECT_VALUE_MAX];
+    char include_key[FP_SELECT_MAX_INCLUDE][FP_SELECT_KEY_MAX];
+    char include_val[FP_SELECT_MAX_INCLUDE][FP_SELECT_VALUE_MAX];
+    char exclude_key[FP_SELECT_MAX_EXCLUDE][FP_SELECT_KEY_MAX];
+    char exclude_val[FP_SELECT_MAX_EXCLUDE][FP_SELECT_VALUE_MAX];
     char field_src[FP_SELECT_MAX_FIELDS][FP_SELECT_KEY_MAX];
     char field_dst[FP_SELECT_MAX_FIELDS][FP_SELECT_KEY_MAX];
+    char group_src[FP_SELECT_MAX_GROUP][FP_SELECT_KEY_MAX];
+    char group_dst[FP_SELECT_MAX_GROUP][FP_SELECT_KEY_MAX];
     char into[FP_SELECT_INTO_MAX];
 } fp_select_t;
+
+typedef struct {
+    uint8_t first, count;
+    uint16_t seconds;
+} fp_page_t;
 
 typedef struct {
     char id[FACEPACK_MAX_ID];
@@ -122,17 +143,23 @@ typedef struct {
     char data_header[FP_DATA_HEADER_MAX];
     char data_prefix[FP_DATA_PREFIX_MAX];
     uint16_t data_refresh_s;
-    fp_select_t select;
+    fp_select_t select[FP_SELECT_MAX_QUERIES];
+    uint8_t n_select;
     uint8_t kind;
     uint8_t n_layers, n_sprites;
     fp_layer_t layers[FP_MAX_LAYERS];
     fp_sprite_t sprites[FP_MAX_SPRITES];
+    fp_page_t pages[FP_MAX_PAGES];
+    uint8_t n_pages;
 } facepack_t;
 
 static facepack_t s_active;
 static bool s_active_ok;
 static bool s_tried;
 static char s_last_req[FACEPACK_MAX_ID];
+static uint8_t s_page_index;
+static bool s_page_started;
+static uint32_t s_page_started_ms;
 
 typedef struct {
     char url[FP_DATA_URL_MAX];
@@ -140,7 +167,8 @@ typedef struct {
     char header[FP_DATA_HEADER_MAX];
     char prefix[FP_DATA_PREFIX_MAX];
     uint16_t refresh_s;
-    fp_select_t select;
+    fp_select_t select[FP_SELECT_MAX_QUERIES];
+    uint8_t n_select;
 } fp_data_src_t;
 
 static SemaphoreHandle_t s_data_lock;
@@ -534,61 +562,277 @@ static bool parse_layer(const char *js, const jsmntok_t *t, int obj, fp_layer_t 
     return true;
 }
 
-static bool parse_select(const char *js, const jsmntok_t *t, int v,
-                         fp_select_t *out, char *err, size_t errcap)
+static bool parse_kv_strings(const char *js, const jsmntok_t *t, int v,
+                             char keys[][FP_SELECT_KEY_MAX],
+                             char vals[][FP_SELECT_VALUE_MAX], uint8_t *n, int max,
+                             const char *where, char *err, size_t errcap)
 {
     if (t[v].type != JSMN_OBJECT) {
-        seterr(err, errcap, "data.select must be an object");
+        snprintf(err, errcap, "%s must be an object", where);
         return false;
     }
-    int into = obj_get(js, t, v, "into");
-    if (into >= 0 && !tok_copy(js, &t[into], out->into, sizeof(out->into))) {
-        seterr(err, errcap, "data.select.into is too long");
-        return false;
-    }
-    int match = obj_get(js, t, v, "match");
-    if (match >= 0) {
-        if (t[match].type != JSMN_OBJECT) {
-            seterr(err, errcap, "data.select.match must be an object");
+    int i = v + 1;
+    for (int k = 0; k < t[v].size; ++k) {
+        if (*n >= max) {
+            snprintf(err, errcap, "%s has too many fields (max %d)", where, max);
             return false;
         }
-        int i = match + 1;
-        for (int k = 0; k < t[match].size; ++k) {
-            if (out->n_match >= FP_SELECT_MAX_MATCH) {
-                seterr(err, errcap, "too many data.select.match keys (max 2)");
-                return false;
-            }
-            if (!tok_copy(js, &t[i], out->match_key[out->n_match], sizeof(out->match_key[0])) ||
-                !tok_copy(js, &t[i + 1], out->match_val[out->n_match], sizeof(out->match_val[0]))) {
-                seterr(err, errcap, "data.select.match key/value is too long");
-                return false;
-            }
-            out->n_match++;
-            i = skip_value(t, i + 1);
-        }
-    }
-    int fields = obj_get(js, t, v, "fields");
-    if (fields < 0 || t[fields].type != JSMN_OBJECT) {
-        seterr(err, errcap, "data.select.fields must be an object");
-        return false;
-    }
-    int i = fields + 1;
-    for (int k = 0; k < t[fields].size; ++k) {
-        if (out->n_fields >= FP_SELECT_MAX_FIELDS) {
-            seterr(err, errcap, "too many data.select.fields (max 4)");
+        if (t[i].type != JSMN_STRING || t[i + 1].type != JSMN_STRING) {
+            snprintf(err, errcap, "%s keys and values must be strings", where);
             return false;
         }
-        if (!tok_copy(js, &t[i], out->field_dst[out->n_fields], sizeof(out->field_dst[0])) ||
-            !tok_copy(js, &t[i + 1], out->field_src[out->n_fields], sizeof(out->field_src[0]))) {
-            seterr(err, errcap, "data.select field mapping is too long");
+        if (!tok_copy(js, &t[i], keys[*n], FP_SELECT_KEY_MAX) ||
+            !tok_copy(js, &t[i + 1], vals[*n], FP_SELECT_VALUE_MAX)) {
+            snprintf(err, errcap, "%s key/value is too long", where);
             return false;
         }
-        out->n_fields++;
+        (*n)++;
         i = skip_value(t, i + 1);
+    }
+    return true;
+}
+
+static bool parse_kv_map(const char *js, const jsmntok_t *t, int v,
+                         char dst[][FP_SELECT_KEY_MAX], char src[][FP_SELECT_KEY_MAX],
+                         uint8_t *n, int max, const char *where, char *err, size_t errcap)
+{
+    if (t[v].type != JSMN_OBJECT) {
+        snprintf(err, errcap, "%s must be an object", where);
+        return false;
+    }
+    int i = v + 1;
+    for (int k = 0; k < t[v].size; ++k) {
+        if (*n >= max) {
+            snprintf(err, errcap, "%s has too many fields (max %d)", where, max);
+            return false;
+        }
+        if (t[i].type != JSMN_STRING || t[i + 1].type != JSMN_STRING) {
+            snprintf(err, errcap, "%s keys and values must be strings", where);
+            return false;
+        }
+        if (!tok_copy(js, &t[i], dst[*n], FP_SELECT_KEY_MAX) ||
+            !tok_copy(js, &t[i + 1], src[*n], FP_SELECT_KEY_MAX)) {
+            snprintf(err, errcap, "%s key/value is too long", where);
+            return false;
+        }
+        (*n)++;
+        i = skip_value(t, i + 1);
+    }
+    return true;
+}
+
+static bool parse_filter_lists(const char *js, const jsmntok_t *t, int v,
+                               char keys[][FP_SELECT_KEY_MAX],
+                               char vals[][FP_SELECT_VALUE_MAX], uint8_t *n, int max,
+                               const char *where, char *err, size_t errcap)
+{
+    if (t[v].type != JSMN_OBJECT) {
+        snprintf(err, errcap, "%s must be an object", where);
+        return false;
+    }
+    int i = v + 1;
+    for (int k = 0; k < t[v].size; ++k) {
+        if (t[i].type != JSMN_STRING) {
+            snprintf(err, errcap, "%s keys must be strings", where);
+            return false;
+        }
+        char key[FP_SELECT_KEY_MAX];
+        if (!tok_copy(js, &t[i], key, sizeof(key))) {
+            snprintf(err, errcap, "%s field name is too long", where);
+            return false;
+        }
+        int val = i + 1;
+        if (t[val].type == JSMN_ARRAY) {
+            int vi = val + 1;
+            for (int z = 0; z < t[val].size; ++z) {
+                if (t[vi].type != JSMN_STRING) {
+                    snprintf(err, errcap, "%s array values must be strings", where);
+                    return false;
+                }
+                if (*n >= max) {
+                    snprintf(err, errcap, "%s has too many values (max %d)", where, max);
+                    return false;
+                }
+                snprintf(keys[*n], FP_SELECT_KEY_MAX, "%s", key);
+                if (!tok_copy(js, &t[vi], vals[*n], FP_SELECT_VALUE_MAX)) {
+                    snprintf(err, errcap, "%s value is too long", where);
+                    return false;
+                }
+                (*n)++;
+                vi = skip_value(t, vi);
+            }
+        } else if (t[val].type == JSMN_STRING) {
+            if (*n >= max) {
+                snprintf(err, errcap, "%s has too many values (max %d)", where, max);
+                return false;
+            }
+            snprintf(keys[*n], FP_SELECT_KEY_MAX, "%s", key);
+            if (!tok_copy(js, &t[val], vals[*n], FP_SELECT_VALUE_MAX)) {
+                snprintf(err, errcap, "%s value is too long", where);
+                return false;
+            }
+            (*n)++;
+        } else {
+            snprintf(err, errcap, "%s values must be strings or arrays of strings", where);
+            return false;
+        }
+        i = skip_value(t, val);
+    }
+    return true;
+}
+
+static bool fp_select_note_key(char keys[][FP_SELECT_KEY_MAX], int *n,
+                               const char *key, char *err, size_t errcap)
+{
+    if (!key[0]) return true;
+    for (int i = 0; i < *n; ++i)
+        if (strcmp(keys[i], key) == 0) return true;
+    if (*n >= FP_SELECT_MAX_KEYS) {
+        seterr(err, errcap, "data.select uses more than 8 distinct fields");
+        return false;
+    }
+    snprintf(keys[*n], FP_SELECT_KEY_MAX, "%s", key);
+    (*n)++;
+    return true;
+}
+
+static bool parse_select_one(const char *js, const jsmntok_t *t, int v,
+                             fp_select_t *out, char *err, size_t errcap)
+{
+    if (t[v].type != JSMN_OBJECT) {
+        seterr(err, errcap, "data.select query must be an object");
+        return false;
+    }
+    int x = obj_get(js, t, v, "into");
+    if (x >= 0 && (!tok_copy(js, &t[x], out->into, sizeof(out->into)) || !out->into[0])) {
+        seterr(err, errcap, "data.select.into is empty or too long");
+        return false;
+    }
+    if (x < 0) snprintf(out->into, sizeof(out->into), "%s", "items");
+    for (size_t i = 0; out->into[i]; ++i) {
+        char c = out->into[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+              (c >= '0' && c <= '9') || c == '_')) {
+            seterr(err, errcap, "data.select.into must use letters, digits and _");
+            return false;
+        }
+    }
+    x = obj_get(js, t, v, "match");
+    if (x >= 0 && !parse_kv_strings(js, t, x, out->match_key, out->match_val,
+                                    &out->n_match, FP_SELECT_MAX_MATCH,
+                                    "data.select.match", err, errcap)) return false;
+    x = obj_get(js, t, v, "within");
+    if (x >= 0 && !parse_kv_strings(js, t, x, out->within_key, out->within_val,
+                                    &out->n_within, FP_SELECT_MAX_WITHIN,
+                                    "data.select.within", err, errcap)) return false;
+    x = obj_get(js, t, v, "include");
+    if (x >= 0 && !parse_filter_lists(js, t, x, out->include_key, out->include_val,
+                                      &out->n_include, FP_SELECT_MAX_INCLUDE,
+                                      "data.select.include", err, errcap)) return false;
+    x = obj_get(js, t, v, "exclude");
+    if (x >= 0 && !parse_filter_lists(js, t, x, out->exclude_key, out->exclude_val,
+                                      &out->n_exclude, FP_SELECT_MAX_EXCLUDE,
+                                      "data.select.exclude", err, errcap)) return false;
+    x = obj_get(js, t, v, "fields");
+    if (x < 0 || !parse_kv_map(js, t, x, out->field_dst, out->field_src,
+                               &out->n_fields, FP_SELECT_MAX_FIELDS,
+                               "data.select.fields", err, errcap)) {
+        if (x < 0) seterr(err, errcap, "data.select.fields is required");
+        return false;
     }
     if (out->n_fields == 0) {
         seterr(err, errcap, "data.select.fields is empty");
         return false;
+    }
+    x = obj_get(js, t, v, "group");
+    if (x >= 0 && !parse_kv_map(js, t, x, out->group_dst, out->group_src,
+                                &out->n_group, FP_SELECT_MAX_GROUP,
+                                "data.select.group", err, errcap)) return false;
+    return true;
+}
+
+static bool parse_selects(const char *js, const jsmntok_t *t, int root,
+                          facepack_t *out, char *err, size_t errcap)
+{
+    int sel = obj_get(js, t, root, "select");
+    if (sel < 0) return true;
+    if (t[sel].type == JSMN_OBJECT) {
+        if (!parse_select_one(js, t, sel, &out->select[0], err, errcap)) return false;
+        out->n_select = 1;
+    } else if (t[sel].type == JSMN_ARRAY) {
+        if (t[sel].size < 1 || t[sel].size > FP_SELECT_MAX_QUERIES) {
+            seterr(err, errcap, "data.select supports 1..5 queries");
+            return false;
+        }
+        int i = sel + 1;
+        for (int k = 0; k < t[sel].size; ++k) {
+            if (!parse_select_one(js, t, i, &out->select[out->n_select], err, errcap))
+                return false;
+            out->n_select++;
+            i = skip_value(t, i);
+        }
+    } else {
+        seterr(err, errcap, "data.select must be an object or an array of objects");
+        return false;
+    }
+    char keys[FP_SELECT_MAX_KEYS][FP_SELECT_KEY_MAX];
+    int nk = 0;
+    for (int qi = 0; qi < out->n_select; ++qi) {
+        fp_select_t *q = &out->select[qi];
+        for (int i = 0; i < qi; ++i) {
+            if (strcmp(out->select[i].into, q->into) == 0) {
+                seterr(err, errcap, "data.select.into values must be unique");
+                return false;
+            }
+        }
+        for (int i = 0; i < q->n_match; ++i)
+            if (!fp_select_note_key(keys, &nk, q->match_key[i], err, errcap)) return false;
+        for (int i = 0; i < q->n_within; ++i)
+            if (!fp_select_note_key(keys, &nk, q->within_key[i], err, errcap)) return false;
+        for (int i = 0; i < q->n_include; ++i)
+            if (!fp_select_note_key(keys, &nk, q->include_key[i], err, errcap)) return false;
+        for (int i = 0; i < q->n_exclude; ++i)
+            if (!fp_select_note_key(keys, &nk, q->exclude_key[i], err, errcap)) return false;
+        for (int i = 0; i < q->n_fields; ++i)
+            if (!fp_select_note_key(keys, &nk, q->field_src[i], err, errcap)) return false;
+        for (int i = 0; i < q->n_group; ++i)
+            if (!fp_select_note_key(keys, &nk, q->group_src[i], err, errcap)) return false;
+    }
+    return true;
+}
+
+static bool fp_parse_layer_array(const char *js, const jsmntok_t *t, int arr,
+                                 facepack_t *out, char *err, size_t errcap)
+{
+    if (arr < 0 || t[arr].type != JSMN_ARRAY) {
+        seterr(err, errcap, "layers must be an array");
+        return false;
+    }
+    if ((int)out->n_layers + t[arr].size > FP_MAX_LAYERS) {
+        seterr(err, errcap, "too many layers (max 24)");
+        return false;
+    }
+    int i = arr + 1;
+    for (int k = 0; k < t[arr].size; ++k) {
+        if (!parse_layer(js, t, i, &out->layers[out->n_layers], err, errcap)) return false;
+        if (out->layers[out->n_layers].text[0] &&
+            (strstr(out->layers[out->n_layers].text, "{x.") ||
+             strstr(out->layers[out->n_layers].text, "{t.") ||
+             strstr(out->layers[out->n_layers].text, "{json.") ||
+             strstr(out->layers[out->n_layers].text, "{j.") ||
+             strstr(out->layers[out->n_layers].text, "{r.") ||
+             strstr(out->layers[out->n_layers].text, "{row."))) {
+            out->uses_external = true;
+        }
+        if (out->data_url[0]) out->uses_external = true;
+        const char *w = out->layers[out->n_layers].when;
+        if (w[0] == 'x' || (w[0] == '!' && w[1] == 'x')) out->uses_external = true;
+        if (out->layers[out->n_layers].value_ref[0] ||
+            out->layers[out->n_layers].max_ref[0]) {
+            out->uses_external = true;
+        }
+        out->n_layers++;
+        i = skip_value(t, i);
     }
     return true;
 }
@@ -599,7 +843,6 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
     out->bg = FP_BG;
     out->kind = FP_KIND_UNSET;
     out->data_refresh_s = 300;
-    snprintf(out->select.into, sizeof(out->select.into), "%s", "items");
     snprintf(out->data_header, sizeof(out->data_header), "%s", "Authorization");
     snprintf(out->data_prefix, sizeof(out->data_prefix), "%s", "Bearer ");
     if (err && errcap) err[0] = '\0';
@@ -682,8 +925,7 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
                 seterr(err, errcap, "data.token_prefix is too long");
                 break;
             }
-            u = obj_get(js, t, v, "select");
-            if (u >= 0 && !parse_select(js, t, u, &out->select, err, errcap)) break;
+            if (!parse_selects(js, t, v, out, err, errcap)) break;
             u = obj_get(js, t, v, "refresh");
             int rv = 0;
             if (u >= 0 && tok_int(js, &t[u], &rv)) {
@@ -721,44 +963,59 @@ static bool fp_parse(const char *js, size_t len, facepack_t *out, char *err, siz
             if (bad) break;
         }
 
-        int layers = obj_get(js, t, 0, "layers");
-        if (layers < 0 || t[layers].type != JSMN_ARRAY) {
-            seterr(err, errcap, "layers must be an array");
-            break;
-        }
-        if (t[layers].size > FP_MAX_LAYERS) {
-            seterr(err, errcap, "too many layers (max 24)");
-            break;
-        }
-        int i = layers + 1;
-        bool bad = false;
-        for (int k = 0; k < t[layers].size; ++k) {
-            if (!parse_layer(js, t, i, &out->layers[out->n_layers], err, errcap)) {
-                bad = true;
+        int pages = obj_get(js, t, 0, "pages");
+        if (pages >= 0) {
+            if (t[pages].type != JSMN_ARRAY || t[pages].size < 1 ||
+                t[pages].size > FP_MAX_PAGES) {
+                seterr(err, errcap, "pages must contain 1..4 pages");
                 break;
             }
-            if (out->layers[out->n_layers].text[0] &&
-                (strstr(out->layers[out->n_layers].text, "{x.") ||
-                 strstr(out->layers[out->n_layers].text, "{t.") ||
-                 strstr(out->layers[out->n_layers].text, "{json.") ||
-                 strstr(out->layers[out->n_layers].text, "{j.") ||
-                 strstr(out->layers[out->n_layers].text, "{r.") ||
-                 strstr(out->layers[out->n_layers].text, "{row."))) {
-                out->uses_external = true;
+            int pi = pages + 1;
+            bool bad = false;
+            for (int pk = 0; pk < t[pages].size; ++pk) {
+                if (t[pi].type != JSMN_OBJECT) {
+                    seterr(err, errcap, "each page must be an object");
+                    bad = true;
+                    break;
+                }
+                int seconds = obj_get(js, t, pi, "seconds");
+                int sec = 10;
+                if (seconds >= 0 && !tok_int(js, &t[seconds], &sec)) {
+                    seterr(err, errcap, "page seconds must be an integer");
+                    bad = true;
+                    break;
+                }
+                if (sec < 1) sec = 1;
+                if (sec > 3600) sec = 3600;
+                int layers = obj_get(js, t, pi, "layers");
+                uint8_t first = out->n_layers;
+                if (!fp_parse_layer_array(js, t, layers, out, err, errcap)) {
+                    bad = true;
+                    break;
+                }
+                if (out->n_layers == first) {
+                    seterr(err, errcap, "page has no layers");
+                    bad = true;
+                    break;
+                }
+                out->pages[out->n_pages].first = first;
+                out->pages[out->n_pages].count = (uint8_t)(out->n_layers - first);
+                out->pages[out->n_pages].seconds = (uint16_t)sec;
+                out->n_pages++;
+                pi = skip_value(t, pi);
             }
-            if (out->data_url[0]) out->uses_external = true;
-            const char *w = out->layers[out->n_layers].when;
-            if (w[0] == 'x' || (w[0] == '!' && w[1] == 'x')) out->uses_external = true;
-            if (out->layers[out->n_layers].value_ref[0] || out->layers[out->n_layers].max_ref[0]) {
-                out->uses_external = true;
+            if (bad) break;
+        } else {
+            int layers = obj_get(js, t, 0, "layers");
+            if (!fp_parse_layer_array(js, t, layers, out, err, errcap)) break;
+            if (out->n_layers == 0) {
+                seterr(err, errcap, "layers is empty");
+                break;
             }
-            out->n_layers++;
-            i = skip_value(t, i);
-        }
-        if (bad) break;
-        if (out->n_layers == 0) {
-            seterr(err, errcap, "layers is empty");
-            break;
+            out->pages[0].first = 0;
+            out->pages[0].count = out->n_layers;
+            out->pages[0].seconds = 0;
+            out->n_pages = 1;
         }
         if (out->kind == FP_KIND_UNSET)
             out->kind = out->uses_external ? FACEPACK_KIND_APP : FACEPACK_KIND_CLOCK;
@@ -972,7 +1229,8 @@ static bool fp_data_source_matches(const fp_data_src_t *a, const fp_data_src_t *
            strcmp(a->header, b->header) == 0 &&
            strcmp(a->prefix, b->prefix) == 0 &&
            a->refresh_s == b->refresh_s &&
-           memcmp(&a->select, &b->select, sizeof(a->select)) == 0;
+           a->n_select == b->n_select &&
+           memcmp(a->select, b->select, sizeof(a->select)) == 0;
 }
 
 static void fp_data_update_source(void)
@@ -986,7 +1244,8 @@ static void fp_data_update_source(void)
         snprintf(ns.header, sizeof(ns.header), "%s", s_active.data_header);
         snprintf(ns.prefix, sizeof(ns.prefix), "%s", s_active.data_prefix);
         ns.refresh_s = s_active.data_refresh_s ? s_active.data_refresh_s : 300;
-        ns.select = s_active.select;
+        memcpy(ns.select, s_active.select, sizeof(ns.select));
+        ns.n_select = s_active.n_select;
     }
     bool changed = false;
     xSemaphoreTake(s_data_lock, portMAX_DELAY);
@@ -1060,32 +1319,27 @@ static bool fp_data_http_get(const fp_data_src_t *src, char **out, int *out_len)
 
 /* ---- Large JSON streaming projection -----------------------------------
  * A full LHM tree is ~73 KB and ~6500 jsmn tokens, too much for the ESP32
- * heap next to the UI.  `data.select` is a generic, package-defined query
- * instead of a format-specific parser: walk every object recursively, match
- * it by up to two direct string fields, and copy up to four matched fields
- * into a compact array.  Example for LHM:
- *   "select": {"match":{"Type":"Temperature"},
- *              "fields":{"name":"Text","value":"Value","id":"SensorId"},
- *              "into":"temps"}
- * The result is {"temps":[{"name":"...","value":"...","id":"..."},...]},
- * which all existing {json.path} and table layers already understand. */
+ * heap next to the UI. `data.select` is a generic, package-defined list of
+ * queries, not a format-specific parser. The streaming scanner walks any
+ * JSON object tree, captures a small union of string fields on every frame,
+ * and can match an object's fields plus fields of an ancestor hardware node.
+ * Matches are copied into compact arrays named by each query's `into`. */
 typedef struct {
     uint8_t type;       /* 1 = object, 2 = array */
     uint8_t expect_key;
     char key[FP_SELECT_KEY_MAX];
-    uint8_t match_mask;
-    uint8_t field_mask;
-    char match_val[FP_SELECT_MAX_MATCH][FP_SELECT_VALUE_MAX];
-    char field_val[FP_SELECT_MAX_FIELDS][FP_SELECT_VALUE_MAX];
+    uint16_t seen;
+    char vals[FP_SELECT_MAX_KEYS][FP_SELECT_VALUE_MAX];
 } fp_sel_frame_t;
 
 typedef struct {
     const fp_select_t *cfg;
-    char *out;
-    size_t cap;
-    int pos;
-    int matched;
-    bool first;
+    int ncfg;
+    char keys[FP_SELECT_MAX_KEYS][FP_SELECT_KEY_MAX];
+    int nkeys;
+    char *parts;
+    int part_len[FP_SELECT_MAX_QUERIES];
+    int matched[FP_SELECT_MAX_QUERIES];
     fp_sel_frame_t st[FP_SELECT_STACK];
     int sp;
     char str[192];
@@ -1130,50 +1384,150 @@ static void sel_copy(char *dst, size_t cap, const char *src)
     dst[n] = '\0';
 }
 
-static bool sel_put(fp_sel_parser_t *p, char c)
+static void sel_trim(char *s)
 {
-    if (p->pos + 1 >= (int)p->cap) return false;
-    p->out[p->pos++] = c;
+    size_t n = strlen(s);
+    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == '\t' ||
+                     s[n - 1] == '\r' || s[n - 1] == '\n')) {
+        s[--n] = '\0';
+    }
+}
+
+static bool sel_buf_put(char *buf, size_t cap, int *pos, char c)
+{
+    if (*pos + 1 >= (int)cap) return false;
+    buf[(*pos)++] = c;
     return true;
 }
 
-static bool sel_puts(fp_sel_parser_t *p, const char *s)
+static bool sel_buf_puts(char *buf, size_t cap, int *pos, const char *s)
 {
-    while (*s) if (!sel_put(p, *s++)) return false;
+    while (*s) if (!sel_buf_put(buf, cap, pos, *s++)) return false;
     return true;
 }
 
-static bool sel_json_str(fp_sel_parser_t *p, const char *s)
+static bool sel_buf_json(char *buf, size_t cap, int *pos, const char *s)
 {
-    if (!sel_put(p, '"')) return false;
+    if (!sel_buf_put(buf, cap, pos, '"')) return false;
     for (const unsigned char *q = (const unsigned char *)s; *q; ++q) {
         unsigned char c = *q;
         if (c == '"' || c == '\\') {
-            if (!sel_put(p, '\\') || !sel_put(p, (char)c)) return false;
+            if (!sel_buf_put(buf, cap, pos, '\\') || !sel_buf_put(buf, cap, pos, (char)c)) return false;
         } else if (c == '\n' || c == '\r' || c == '\t') {
-            if (!sel_put(p, '\\') ||
-                !sel_put(p, c == '\n' ? 'n' : c == '\r' ? 'r' : 't')) return false;
+            if (!sel_buf_put(buf, cap, pos, '\\') ||
+                !sel_buf_put(buf, cap, pos, c == '\n' ? 'n' : c == '\r' ? 'r' : 't')) return false;
         } else if (c < 0x20) {
             char esc[8];
             snprintf(esc, sizeof(esc), "\\u%04x", c);
-            if (!sel_puts(p, esc)) return false;
-        } else if (!sel_put(p, (char)c)) return false;
+            if (!sel_buf_puts(buf, cap, pos, esc)) return false;
+        } else if (!sel_buf_put(buf, cap, pos, (char)c)) return false;
     }
-    return sel_put(p, '"');
+    return sel_buf_put(buf, cap, pos, '"');
 }
 
-static bool sel_emit(fp_sel_parser_t *p, const fp_sel_frame_t *f)
+static bool sel_note_key(fp_sel_parser_t *p, const char *key)
 {
-    if (!p->first && !sel_put(p, ',')) return false;
-    p->first = false;
-    if (!sel_put(p, '{')) return false;
-    for (int i = 0; i < p->cfg->n_fields; ++i) {
-        if (i && !sel_put(p, ',')) return false;
-        if (!sel_json_str(p, p->cfg->field_dst[i]) || !sel_put(p, ':') ||
-            !sel_json_str(p, f->field_val[i])) return false;
+    if (!key || !key[0]) return true;
+    for (int i = 0; i < p->nkeys; ++i)
+        if (strcmp(p->keys[i], key) == 0) return true;
+    if (p->nkeys >= FP_SELECT_MAX_KEYS) return false;
+    snprintf(p->keys[p->nkeys], FP_SELECT_KEY_MAX, "%s", key);
+    p->nkeys++;
+    return true;
+}
+
+static int sel_key_index(const fp_sel_parser_t *p, const char *key)
+{
+    for (int i = 0; i < p->nkeys; ++i)
+        if (strcmp(p->keys[i], key) == 0) return i;
+    return -1;
+}
+
+static const char *sel_get(const fp_sel_parser_t *p, const fp_sel_frame_t *f, const char *key)
+{
+    int i = sel_key_index(p, key);
+    if (i < 0 || !(f->seen & (1u << i))) return NULL;
+    return f->vals[i];
+}
+
+static bool sel_query_match(const fp_sel_parser_t *p, const fp_select_t *q,
+                            const fp_sel_frame_t *f, const fp_sel_frame_t **group)
+{
+    for (int i = 0; i < q->n_match; ++i) {
+        const char *v = sel_get(p, f, q->match_key[i]);
+        if (!v || strcmp(v, q->match_val[i]) != 0) return false;
     }
-    if (!sel_put(p, '}')) return false;
-    p->matched++;
+    for (int i = 0; i < q->n_include; ++i) {
+        bool first = true;
+        for (int j = 0; j < i; ++j)
+            if (strcmp(q->include_key[i], q->include_key[j]) == 0) { first = false; break; }
+        if (!first) continue;
+        bool any = false;
+        for (int j = i; j < q->n_include; ++j) {
+            if (strcmp(q->include_key[i], q->include_key[j]) != 0) continue;
+            const char *vv = sel_get(p, f, q->include_key[j]);
+            if (vv && strcmp(vv, q->include_val[j]) == 0) { any = true; break; }
+        }
+        if (!any) return false;
+    }
+    for (int i = 0; i < q->n_exclude; ++i) {
+        const char *v = sel_get(p, f, q->exclude_key[i]);
+        if (v && strcmp(v, q->exclude_val[i]) == 0) return false;
+    }
+    for (int i = 0; i < q->n_fields; ++i)
+        if (!sel_get(p, f, q->field_src[i])) return false;
+
+    const fp_sel_frame_t *anc = NULL;
+    if (q->n_within > 0 || q->n_group > 0) {
+        for (int k = p->sp - 2; k >= 0; --k) {
+            const fp_sel_frame_t *a = &p->st[k];
+            bool ok = true;
+            for (int i = 0; i < q->n_within; ++i) {
+                const char *v = sel_get(p, a, q->within_key[i]);
+                if (!v || strcmp(v, q->within_val[i]) != 0) { ok = false; break; }
+            }
+            if (!ok) continue;
+            for (int i = 0; i < q->n_group; ++i)
+                if (!sel_get(p, a, q->group_src[i])) { ok = false; break; }
+            if (ok) { anc = a; break; }
+        }
+        if (!anc) return false;
+    }
+    *group = anc;
+    return true;
+}
+
+static bool sel_emit(fp_sel_parser_t *p, int qi, const fp_sel_frame_t *f,
+                     const fp_sel_frame_t *anc)
+{
+    const fp_select_t *q = &p->cfg[qi];
+    char *part = p->parts + (size_t)qi * FP_SELECT_PART_MAX;
+    int pos = p->part_len[qi];
+    if (pos > 1 && !sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ',')) return false;
+    if (!sel_buf_put(part, FP_SELECT_PART_MAX, &pos, '{')) return false;
+    bool first = true;
+    for (int i = 0; i < q->n_fields; ++i) {
+        const char *v = sel_get(p, f, q->field_src[i]);
+        if (!v) return false;
+        if (!first && !sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ',')) return false;
+        first = false;
+        if (!sel_buf_json(part, FP_SELECT_PART_MAX, &pos, q->field_dst[i]) ||
+            !sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ':') ||
+            !sel_buf_json(part, FP_SELECT_PART_MAX, &pos, v)) return false;
+    }
+    for (int i = 0; i < q->n_group; ++i) {
+        const char *v = anc ? sel_get(p, anc, q->group_src[i]) : NULL;
+        if (!v) v = "";
+        if (!first && !sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ',')) return false;
+        first = false;
+        if (!sel_buf_json(part, FP_SELECT_PART_MAX, &pos, q->group_dst[i]) ||
+            !sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ':') ||
+            !sel_buf_json(part, FP_SELECT_PART_MAX, &pos, v)) return false;
+    }
+    if (!sel_buf_put(part, FP_SELECT_PART_MAX, &pos, '}')) return false;
+    part[pos] = '\0';
+    p->part_len[qi] = pos;
+    p->matched[qi]++;
     return true;
 }
 
@@ -1189,17 +1543,11 @@ static bool sel_finish_string(fp_sel_parser_t *p)
         return true;
     }
     if (f->type == 1) {
-        for (int i = 0; i < p->cfg->n_match; ++i) {
-            if (strcmp(f->key, p->cfg->match_key[i]) == 0) {
-                sel_copy(f->match_val[i], sizeof(f->match_val[0]), p->str);
-                f->match_mask |= (uint8_t)(1u << i);
-            }
-        }
-        for (int i = 0; i < p->cfg->n_fields; ++i) {
-            if (strcmp(f->key, p->cfg->field_src[i]) == 0) {
-                sel_copy(f->field_val[i], sizeof(f->field_val[0]), p->str);
-                f->field_mask |= (uint8_t)(1u << i);
-            }
+        int ki = sel_key_index(p, f->key);
+        if (ki >= 0) {
+            sel_copy(f->vals[ki], sizeof(f->vals[0]), p->str);
+            sel_trim(f->vals[ki]);
+            f->seen |= (uint16_t)(1u << ki);
         }
         f->expect_key = 1;
     }
@@ -1263,18 +1611,12 @@ static bool sel_feed_char(fp_sel_parser_t *p, char c)
         if (p->sp <= 0) return false;
         fp_sel_frame_t *f = &p->st[p->sp - 1];
         if ((c == '}') != (f->type == 1)) return false;
-        if (c == '}' && p->cfg->n_fields > 0) {
-            bool match = true;
-            for (int i = 0; i < p->cfg->n_match; ++i) {
-                if (!(f->match_mask & (1u << i)) ||
-                    strcmp(f->match_val[i], p->cfg->match_val[i]) != 0) {
-                    match = false;
-                    break;
-                }
+        if (c == '}') {
+            for (int qi = 0; qi < p->ncfg; ++qi) {
+                const fp_sel_frame_t *anc = NULL;
+                if (sel_query_match(p, &p->cfg[qi], f, &anc) &&
+                    !sel_emit(p, qi, f, anc)) return false;
             }
-            for (int i = 0; i < p->cfg->n_fields && match; ++i)
-                if (!(f->field_mask & (1u << i))) match = false;
-            if (match && !sel_emit(p, f)) return false;
         }
         p->sp--;
         if (p->sp > 0 && p->st[p->sp - 1].type == 1) p->st[p->sp - 1].expect_key = 1;
@@ -1285,17 +1627,65 @@ static bool sel_feed_char(fp_sel_parser_t *p, char c)
     return true;
 }
 
-static bool sel_begin(fp_sel_parser_t *p, const fp_select_t *cfg, char *out, size_t cap)
+static bool sel_begin(fp_sel_parser_t *p, const fp_select_t *cfg, int ncfg)
 {
     memset(p, 0, sizeof(*p));
     p->cfg = cfg;
-    p->out = out;
-    p->cap = cap;
-    p->pos = 0;
-    p->first = true;
-    if (!sel_puts(p, "{") || !sel_json_str(p, cfg->into) || !sel_puts(p, ":[")) return false;
-    p->out[p->pos] = '\0';
+    p->ncfg = ncfg;
+    for (int qi = 0; qi < ncfg; ++qi) {
+        const fp_select_t *q = &cfg[qi];
+        for (int i = 0; i < q->n_match; ++i) if (!sel_note_key(p, q->match_key[i])) return false;
+        for (int i = 0; i < q->n_within; ++i) if (!sel_note_key(p, q->within_key[i])) return false;
+        for (int i = 0; i < q->n_include; ++i) if (!sel_note_key(p, q->include_key[i])) return false;
+        for (int i = 0; i < q->n_exclude; ++i) if (!sel_note_key(p, q->exclude_key[i])) return false;
+        for (int i = 0; i < q->n_fields; ++i) if (!sel_note_key(p, q->field_src[i])) return false;
+        for (int i = 0; i < q->n_group; ++i) if (!sel_note_key(p, q->group_src[i])) return false;
+    }
+    p->parts = calloc((size_t)ncfg * FP_SELECT_PART_MAX, 1);
+    if (!p->parts) return false;
+    for (int i = 0; i < ncfg; ++i) {
+        char *part = p->parts + (size_t)i * FP_SELECT_PART_MAX;
+        part[0] = '[';
+        part[1] = '\0';
+        p->part_len[i] = 1;
+    }
     return true;
+}
+
+static void sel_free(fp_sel_parser_t *p)
+{
+    if (!p) return;
+    free(p->parts);
+    p->parts = NULL;
+}
+
+static char *sel_build_result(fp_sel_parser_t *p, int *out_len)
+{
+    char *res = malloc(FP_DATA_BODY_MAX + 1);
+    if (!res) return NULL;
+    for (int i = 0; i < p->ncfg; ++i) {
+        char *part = p->parts + (size_t)i * FP_SELECT_PART_MAX;
+        int pos = p->part_len[i];
+        if (pos > 0 && part[pos - 1] != ']') {
+            if (!sel_buf_put(part, FP_SELECT_PART_MAX, &pos, ']')) { free(res); return NULL; }
+            part[pos] = '\0';
+            p->part_len[i] = pos;
+        }
+    }
+    int pos = 0;
+    bool ok = sel_buf_put(res, FP_DATA_BODY_MAX + 1, &pos, '{');
+    for (int i = 0; ok && i < p->ncfg; ++i) {
+        if (i) ok = sel_buf_put(res, FP_DATA_BODY_MAX + 1, &pos, ',');
+        ok = ok && sel_buf_json(res, FP_DATA_BODY_MAX + 1, &pos, p->cfg[i].into) &&
+             sel_buf_put(res, FP_DATA_BODY_MAX + 1, &pos, ':') &&
+             sel_buf_puts(res, FP_DATA_BODY_MAX + 1, &pos,
+                          p->parts + (size_t)i * FP_SELECT_PART_MAX);
+    }
+    ok = ok && sel_buf_put(res, FP_DATA_BODY_MAX + 1, &pos, '}');
+    if (!ok) { free(res); return NULL; }
+    res[pos] = '\0';
+    *out_len = pos;
+    return res;
 }
 
 static bool fp_data_http_get_select(const fp_data_src_t *src, char **out, int *out_len)
@@ -1310,17 +1700,10 @@ static bool fp_data_http_get_select(const fp_data_src_t *src, char **out, int *o
     };
     esp_http_client_handle_t client = esp_http_client_init(&config);
     fp_sel_parser_t *p = calloc(1, sizeof(*p));
-    char *result = malloc(FP_DATA_BODY_MAX + 1);
-    if (!client || !p || !result) {
+    if (!client || !p || !sel_begin(p, src->select, src->n_select)) {
         if (client) esp_http_client_cleanup(client);
+        sel_free(p);
         free(p);
-        free(result);
-        return false;
-    }
-    if (!sel_begin(p, &src->select, result, FP_DATA_BODY_MAX + 1)) {
-        esp_http_client_cleanup(client);
-        free(p);
-        free(result);
         return false;
     }
     esp_http_client_set_header(client, "Accept", "application/json");
@@ -1333,8 +1716,7 @@ static bool fp_data_http_get_select(const fp_data_src_t *src, char **out, int *o
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "select data open: %s", esp_err_to_name(err));
         esp_http_client_cleanup(client);
-        free(p);
-        free(result);
+        sel_free(p); free(p);
         return false;
     }
     esp_http_client_fetch_headers(client);
@@ -1353,23 +1735,23 @@ static bool fp_data_http_get_select(const fp_data_src_t *src, char **out, int *o
     int status = esp_http_client_get_status_code(client);
     esp_http_client_close(client);
     esp_http_client_cleanup(client);
-    bool complete = parse_ok && p->sp == 0 && !p->in_str && p->matched > 0;
-    if (status == 200 && total > 0 && complete &&
-        sel_puts(p, "]}")) {
-        result[p->pos] = '\0';
-        *out = result;
-        *out_len = p->pos;
-        ESP_LOGI(TAG, "select stream: HTTP %d, %d bytes in, %d objects, %d bytes out",
-                 status, total, p->matched, p->pos);
-        free(p);
-        return true;
+    int matches = 0;
+    for (int i = 0; i < p->ncfg; ++i) matches += p->matched[i];
+    bool complete = parse_ok && p->sp == 0 && !p->in_str && matches > 0;
+    char *res = complete ? sel_build_result(p, out_len) : NULL;
+    if (status == 200 && total > 0 && res) {
+        *out = res;
+        ESP_LOGI(TAG, "select stream: HTTP %d, %d bytes in, %d records, %d bytes out",
+                 status, total, matches, *out_len);
+    } else {
+        free(res);
+        res = NULL;
+        ESP_LOGW(TAG, "select stream failed: HTTP %d, %d bytes, %d records", status, total, matches);
     }
-    ESP_LOGW(TAG, "select stream failed: HTTP %d, %d bytes, %d objects", status, total, p->matched);
+    sel_free(p);
     free(p);
-    free(result);
-    return false;
+    return res != NULL;
 }
-
 static void fp_data_task(void *arg)
 {
     (void)arg;
@@ -1397,7 +1779,7 @@ static void fp_data_task(void *arg)
                 }
                 char *body = NULL;
                 int len = 0;
-                bool ok = src.select.n_fields > 0
+                bool ok = src.n_select > 0
                           ? fp_data_http_get_select(&src, &body, &len)
                           : fp_data_http_get(&src, &body, &len);
                 jsmntok_t *toks = NULL;
@@ -1626,7 +2008,13 @@ static int ref_int(const char *ref, int fallback)
 static void fp_draw(const facepack_t *p, time_t now, bool valid, const struct tm *tm,
                     const pomo_snapshot_t *snap)
 {
-    for (int li = 0; li < p->n_layers; ++li) {
+    int first = 0, count = p->n_layers;
+    if (p->n_pages > 1 && s_page_index < p->n_pages) {
+        first = p->pages[s_page_index].first;
+        count = p->pages[s_page_index].count;
+    }
+    for (int k = 0; k < count; ++k) {
+        int li = first + k;
         const fp_layer_t *l = &p->layers[li];
         if (!fp_cond(l->when, now, tm, valid, snap)) continue;
 
@@ -1779,6 +2167,8 @@ void facepack_sync(const char *id)
     if (s_tried && strcmp(s_last_req, id) == 0) return;
     snprintf(s_last_req, sizeof(s_last_req), "%s", id);
     s_tried = true;
+    s_page_index = 0;
+    s_page_started = false;
     s_active_ok = false;
     s_active.id[0] = '\0';
     if (facepack_is_builtin(id) || !facepack_valid_id(id)) {
@@ -1835,6 +2225,38 @@ void facepack_draw(void)
     pomo_snapshot_t snap;
     pomodoro_snapshot(&snap);
     fp_draw(&s_active, now, valid, &tm, &snap);
+    if (s_active.n_pages > 1) {
+        int n = s_active.n_pages;
+        int step = 12;
+        int x0 = 120 - (n - 1) * step / 2;
+        for (int i = 0; i < n; ++i) {
+            uint16_t color = i == s_page_index ? 0xFFFF : rgb565(50, 80, 95);
+            fp_circle(x0 + i * step, 232, 2, color);
+        }
+    }
+}
+
+bool facepack_pages_tick(void)
+{
+    if (!s_active_ok || s_active.n_pages <= 1) return false;
+    uint32_t now = (uint32_t)(esp_timer_get_time() / 1000);
+    if (!s_page_started) {
+        s_page_started = true;
+        s_page_started_ms = now;
+        s_page_index = 0;
+        return false;
+    }
+    if (s_page_index >= s_active.n_pages) s_page_index = 0;
+    bool changed = false;
+    for (int guard = 0; guard < s_active.n_pages; ++guard) {
+        uint32_t wait = (uint32_t)s_active.pages[s_page_index].seconds * 1000u;
+        if (wait < 1000u) wait = 1000u;
+        if ((uint32_t)(now - s_page_started_ms) < wait) break;
+        s_page_started_ms += wait;
+        s_page_index = (uint8_t)((s_page_index + 1u) % s_active.n_pages);
+        changed = true;
+    }
+    return changed;
 }
 
 int facepack_list(facepack_entry_t *out, int max_items)

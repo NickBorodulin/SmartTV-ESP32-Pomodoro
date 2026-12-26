@@ -1,5 +1,5 @@
 /*
- * Pomodoro v0.11.0
+ * Pomodoro v0.12.0
  *
  * ESP32 firmware for the GeekMagic SmallTV Pro.
  *   - CLOCK mode: station-only Wi-Fi, NTP clock on the 240x240 ST7789;
@@ -115,6 +115,15 @@ enum {
 };
 
 static uint8_t s_screen = DEV_SCREEN_CLOCK;
+static volatile uint8_t s_screen_request = 0xFF;
+
+void app_request_screen(uint8_t screen)
+{
+    if (screen < DEV_SCREEN_COUNT) s_screen_request = screen;
+}
+
+uint8_t app_current_screen(void) { return s_screen; }
+
 static bool s_carousel_open;
 static uint8_t s_carousel_index;
 static uint8_t s_weather_view; /* 0 = now, 1 = next hours, 2 = 3 days */
@@ -1143,6 +1152,18 @@ void app_main(void)
             s_screen = screen_visible_at(0);
         if (s_carousel_open && s_carousel_index >= visible_count)
             s_carousel_index = (uint8_t)(visible_count - 1);
+        if (s_screen_request != 0xFF) {
+            uint8_t req = s_screen_request;
+            s_screen_request = 0xFF;
+            if (req < DEV_SCREEN_COUNT && screen_is_visible(req)) {
+                s_screen = req;
+                s_carousel_open = false;
+                if (req == DEV_SCREEN_MINI) mini_reload();
+                if (req == DEV_SCREEN_WEATHER) s_weather_view = 0;
+                last_second = 0xFFFFFFFFu;
+                ESP_LOGI(TAG, "screen switched from web: %u", (unsigned)req);
+            }
+        }
         if (s_mini_loaded &&
             strcmp(g_settings.mini_order, s_mini_order_applied) != 0)
             mini_reload();
@@ -1204,6 +1225,9 @@ void app_main(void)
             }
         }
         facepack_sync(screen_face_id());
+        if (!s_carousel_open && s_screen == DEV_SCREEN_MINI &&
+            facepack_pages_tick())
+            last_second = 0xFFFFFFFFu;
 
         time_t now = time(NULL);
         if (time_is_valid(now)) {

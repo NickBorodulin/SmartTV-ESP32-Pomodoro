@@ -48,6 +48,11 @@ bool facepack_uses_external(void);
 /* Draw the active package into the current 240x16 band. */
 void facepack_draw(void);
 
+/* Advance the active multi-page package according to each page's seconds.
+ * Call once per main-loop iteration while the package is visible; returns
+ * true when the visible page changed and a redraw is needed. */
+bool facepack_pages_tick(void);
+
 /* Scan JSON files in /storage/faces (name/id parsed from JSON, no built-ins). */
 int facepack_list(facepack_entry_t *out, int max_items);
 

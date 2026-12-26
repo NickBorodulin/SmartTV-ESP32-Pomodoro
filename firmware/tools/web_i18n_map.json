@@ -1670,5 +1670,37 @@
   "pt": "Pacotes JSON instalados com",
   "es": "Paquetes JSON instalados con",
   "it": "Pacchetti JSON installati con"
+ },
+ "Нажми — часы сразу перейдут на выбранный экран. Скрытые в карусели экраны недоступны.": {
+  "en": "Press - the watch will immediately go to the selected screen. Screens hidden in the carousel are not available.",
+  "de": "Drücken Sie – die Uhr wechselt sofort zum ausgewählten Bildschirm. Im Karussell versteckte Bildschirme sind nicht verfügbar.",
+  "fr": "Appuyez sur - la montre passera immédiatement à l'écran sélectionné. Les écrans cachés dans le carrousel ne sont pas disponibles.",
+  "pt": "Pressione - o relógio irá imediatamente para a tela selecionada. As telas ocultas no carrossel não estão disponíveis.",
+  "es": "Presione: el reloj irá inmediatamente a la pantalla seleccionada. Las pantallas ocultas en el carrusel no están disponibles.",
+  "it": "Premere: l'orologio passerà immediatamente alla schermata selezionata. Le schermate nascoste nel carosello non sono disponibili."
+ },
+ "Экран скрыт в карусели": {
+  "en": "Screen hidden in carousel",
+  "de": "Bildschirm im Karussell versteckt",
+  "fr": "Écran caché dans le carrousel",
+  "pt": "Tela escondida no carrossel",
+  "es": "Pantalla oculta en carrusel",
+  "it": "Schermo nascosto nel carosello"
+ },
+ "Экран устройства": {
+  "en": "Device screen",
+  "de": "Gerätebildschirm",
+  "fr": "Écran de l'appareil",
+  "pt": "Tela do dispositivo",
+  "es": "Pantalla del dispositivo",
+  "it": "Schermata del dispositivo"
+ },
+ "Экран устройства переключён.": {
+  "en": "The device screen is switched.",
+  "de": "Der Gerätebildschirm wird umgeschaltet.",
+  "fr": "L'écran de l'appareil change.",
+  "pt": "A tela do dispositivo é trocada.",
+  "es": "La pantalla del dispositivo cambia.",
+  "it": "Lo schermo del dispositivo viene cambiato."
  }
 }

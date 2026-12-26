@@ -1,13 +1,63 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.11.0)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.12.0)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.11.0 (2026-12-26)
+## What's new in 0.12.0 (2026-12-26)
+
+- `facepack.c/.h`: `data.select` can be one query object or an array of
+  up to 5. New `parse_selects()` and `parse_select_one()` implement:
+  `into` (named output array), `match` (1 direct string field equality),
+  `within` (1 field of an ancestor object — for `HardwareId`),
+  `include`/`exclude` (up to 4/3 allowed/disallowed string values, OR for
+  repeated keys), `fields` (up to 3 output mappings) and `group` (up to
+  2 fields copied from the matching ancestor). The parser also validates
+  unique `into` values and a union of at most 8 captured fields. The
+  streaming selector emits one compact JSON object per query:
+  `{"motherboard":[...],"ssd":[...]}`. Caps are deliberately small because
+  the selector arrays are stored both in `s_active` and in the data-source
+  snapshot.
+- `fp_select_parser_t` (`sel_*`) replaces the single-query streaming
+  parser. Frames keep all relevant string fields (union built at
+  `sel_begin`); ancestor frames remain on the stack, allowing `within` and
+  `group` lookup. Per-query output parts are built in RAM and combined at
+  the end; no raw 73 KB LHM body is stored.
+- `facepack.c`: `facepack_t` has `n_pages` and `fp_page_t pages[4]`
+  (`first` layer index, `count`, `seconds`). `fp_parse` accepts top-level
+  `pages: [{seconds, layers}, ...]` (1..4) or the old single `layers`.
+  Shared layer limit is 24. `facepack_draw()` draws only the active page's
+  layer range and auto-draws two page dots at y=232. `facepack_sync()`
+  resets the page state when the package changes.
+  `facepack_pages_tick()` (called from `main.c` only while the Mini
+  screen is visible) advances according to each page's `seconds`, wraps,
+  and returns true so the main loop forces a redraw. Tap still switches
+  to the next mini-app.
+- `main.c`: includes `app_control.h` APIs `app_request_screen()` /
+  `app_current_screen()`. The main loop consumes the pending screen request,
+  rejects hidden screens, closes the carousel, reloads the mini list for
+  MINI and resets the weather sub-view. Web path:
+  `POST /api/screen?value=0..4`; `/api/info` returns `screen`. The
+  Settings tab has a "Device screen" card with five buttons; the active
+  one is highlighted and hidden ones are disabled. Switching is applied
+  on the next loop iteration, no reboot.
+- `assets/faces/temps.json`: now 2 pages × 10 s, 24 layers total. Page 1:
+  four cards (SSD 3 values, CPU 1, GPU 2, HDD 2) using the `ssd`, `cpu`,
+  `gpu`, `hdd` arrays; page 2: one big card with three motherboard values.
+  It uses 5 generic queries: motherboard `/motherboard` excluding
+  `Temperature #3`; SSD `/nvme/2` excluding SensorIds
+  `/nvme/2/temperature/2`, `/10`, `/11`; CPU `/amdcpu/0`; GPU
+  `/gpu-nvidia/0`; HDD with two included SensorIds. `group` copies the
+  ancestor `Text`/`HardwareId` into every result. Host check asserts
+  array counts 3/3/1/2/2, names, an excluded SensorId and both page
+  intervals.
+- `web_i18n_map.json` refreshed for the new HTML strings; `assets_bootstrap.cpp`
+  regenerated (5 faces).
+
+## What was in 0.11.0 (2026-12-26)
 
 - `facepack.c/.h`: package category is an explicit top-level
   `"kind": "clock" | "app" | "weather"`. Without `kind`, a package that

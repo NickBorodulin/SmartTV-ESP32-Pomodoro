@@ -4,23 +4,340 @@
   "kind": "app",
   "name": "Температуры ПК",
   "author": "Pomodoro",
-  "desc": "PC component temperatures from LibreHardwareMonitor /data.json using the generic data.select query.",
+  "desc": "PC component temperatures from LibreHardwareMonitor /data.json. Two pages: SSD/CPU/GPU/HDD cards and motherboard. Uses generic data.select queries.",
   "bg": "#04121b",
   "data": {
     "url": "http://192.168.50.176:8085/data.json",
     "refresh": 10,
-    "select": {
-      "match": {"Type": "Temperature"},
-      "fields": {"name": "Text", "value": "Value", "id": "SensorId"},
-      "into": "temps"
-    }
+    "select": [
+      {
+        "into": "motherboard",
+        "match": {
+          "Type": "Temperature"
+        },
+        "within": {
+          "HardwareId": "/motherboard"
+        },
+        "exclude": {
+          "Text": [
+            "Temperature #3"
+          ]
+        },
+        "fields": {
+          "name": "Text",
+          "value": "Value",
+          "id": "SensorId"
+        },
+        "group": {
+          "group": "Text",
+          "group_id": "HardwareId"
+        }
+      },
+      {
+        "into": "ssd",
+        "match": {
+          "Type": "Temperature"
+        },
+        "within": {
+          "HardwareId": "/nvme/2"
+        },
+        "fields": {
+          "name": "Text",
+          "value": "Value",
+          "id": "SensorId"
+        },
+        "group": {
+          "group": "Text",
+          "group_id": "HardwareId"
+        },
+        "exclude": {
+          "SensorId": [
+            "/nvme/2/temperature/2",
+            "/nvme/2/temperature/10",
+            "/nvme/2/temperature/11"
+          ]
+        }
+      },
+      {
+        "into": "cpu",
+        "match": {
+          "Type": "Temperature"
+        },
+        "within": {
+          "HardwareId": "/amdcpu/0"
+        },
+        "include": {
+          "SensorId": [
+            "/amdcpu/0/temperature/2"
+          ]
+        },
+        "fields": {
+          "name": "Text",
+          "value": "Value",
+          "id": "SensorId"
+        },
+        "group": {
+          "group": "Text",
+          "group_id": "HardwareId"
+        }
+      },
+      {
+        "into": "gpu",
+        "match": {
+          "Type": "Temperature"
+        },
+        "within": {
+          "HardwareId": "/gpu-nvidia/0"
+        },
+        "include": {
+          "SensorId": [
+            "/gpu-nvidia/0/temperature/0",
+            "/gpu-nvidia/0/temperature/3"
+          ]
+        },
+        "fields": {
+          "name": "Text",
+          "value": "Value",
+          "id": "SensorId"
+        },
+        "group": {
+          "group": "Text",
+          "group_id": "HardwareId"
+        }
+      },
+      {
+        "into": "hdd",
+        "match": {
+          "Type": "Temperature"
+        },
+        "include": {
+          "SensorId": [
+            "/hdd/0/temperature/0",
+            "/hdd/1/temperature/0"
+          ]
+        },
+        "fields": {
+          "name": "Text",
+          "value": "Value",
+          "id": "SensorId"
+        },
+        "group": {
+          "group": "Text",
+          "group_id": "HardwareId"
+        }
+      }
+    ]
   },
-  "layers": [
-    {"type": "rect", "x": 0, "y": 0, "w": 240, "h": 240, "color": "#04121b"},
-    {"type": "rect", "x": 6, "y": 5, "w": 228, "h": 29, "r": 8, "color": "#0c2b3b"},
-    {"type": "text", "x": 13, "y": 12, "font": "pixel", "size": 1, "color": "#7fdcff", "text": "ТЕМПЕРАТУРЫ ПК"},
-    {"type": "text", "x": 226, "y": 12, "font": "pixel", "size": 1, "color": "#5c93ac", "align": "right", "text": "{HH}:{MM}"},
-    {"type": "line", "x": 8, "y": 36, "x2": 232, "y2": 36, "size": 1, "color": "#12465a"},
-    {"type": "table", "path": "temps", "x": 10, "y": 42, "rows": 16, "row_height": 12, "size": 1, "color": "#c7ecff", "text": "{r.name}  {r.value}"}
+  "pages": [
+    {
+      "seconds": 10,
+      "layers": [
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 5,
+          "w": 224,
+          "h": 50,
+          "r": 8,
+          "color": "#0c2b3b"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 9,
+          "size": 1,
+          "color": "#7fdcff",
+          "text": "{json.ssd[0].group}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 21,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.ssd[0].name}: {json.ssd[0].value}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 33,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.ssd[1].name}: {json.ssd[1].value}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 45,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.ssd[2].name}: {json.ssd[2].value}"
+        },
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 57,
+          "w": 224,
+          "h": 50,
+          "r": 8,
+          "color": "#0c2b3b"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 61,
+          "size": 1,
+          "color": "#7fdcff",
+          "text": "{json.cpu[0].group}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 81,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.cpu[0].name}: {json.cpu[0].value}"
+        },
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 109,
+          "w": 224,
+          "h": 50,
+          "r": 8,
+          "color": "#0c2b3b"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 113,
+          "size": 1,
+          "color": "#7fdcff",
+          "text": "{json.gpu[0].group}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 129,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.gpu[0].name}: {json.gpu[0].value}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 141,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.gpu[1].name}: {json.gpu[1].value}"
+        },
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 161,
+          "w": 224,
+          "h": 50,
+          "r": 8,
+          "color": "#0c2b3b"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 165,
+          "size": 1,
+          "color": "#7fdcff",
+          "text": "HDD"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 176,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.hdd[0].group}: {json.hdd[0].value}"
+        },
+        {
+          "type": "text",
+          "x": 14,
+          "y": 190,
+          "size": 1,
+          "color": "#d4f1ff",
+          "text": "{json.hdd[1].group}: {json.hdd[1].value}"
+        }
+      ]
+    },
+    {
+      "seconds": 10,
+      "layers": [
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 12,
+          "w": 224,
+          "h": 204,
+          "r": 14,
+          "color": "#0c2b3b"
+        },
+        {
+          "type": "text",
+          "x": 22,
+          "y": 24,
+          "size": 1,
+          "color": "#7fdcff",
+          "text": "{json.motherboard[0].group}"
+        },
+        {
+          "type": "text",
+          "x": 22,
+          "y": 58,
+          "size": 1,
+          "color": "#5c93ac",
+          "text": "{json.motherboard[0].name}"
+        },
+        {
+          "type": "text",
+          "x": 216,
+          "y": 72,
+          "size": 2,
+          "color": "#d4f1ff",
+          "text": "{json.motherboard[0].value}",
+          "align": "right"
+        },
+        {
+          "type": "text",
+          "x": 22,
+          "y": 104,
+          "size": 1,
+          "color": "#5c93ac",
+          "text": "{json.motherboard[1].name}"
+        },
+        {
+          "type": "text",
+          "x": 216,
+          "y": 118,
+          "size": 2,
+          "color": "#d4f1ff",
+          "text": "{json.motherboard[1].value}",
+          "align": "right"
+        },
+        {
+          "type": "text",
+          "x": 22,
+          "y": 150,
+          "size": 1,
+          "color": "#5c93ac",
+          "text": "{json.motherboard[2].name}"
+        },
+        {
+          "type": "text",
+          "x": 216,
+          "y": 164,
+          "size": 2,
+          "color": "#d4f1ff",
+          "text": "{json.motherboard[2].value}",
+          "align": "right"
+        }
+      ]
+    }
   ]
 }

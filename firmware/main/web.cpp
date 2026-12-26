@@ -212,7 +212,7 @@ static esp_err_t info_get_handler(httpd_req_t *req)
                       "\"screen_hidden\":%u,\"mini_order\":\"%s\","
                       "\"weather_lat\":%.4f,\"weather_lon\":%.4f,"
                       "\"weather_units\":%u,\"weather_rain\":%u,\"weather_city\":\"%s\","
-                      "\"brightness_now\":%u,\"full_frame\":%s,\"heap\":%u",
+                      "\"brightness_now\":%u,\"full_frame\":%s,\"heap\":%u,\"screen\":%u",
                       (unsigned)g_settings.brightness,
                       (unsigned)g_settings.work_min,
                       (unsigned)g_settings.short_min,
@@ -246,7 +246,8 @@ static esp_err_t info_get_handler(httpd_req_t *req)
                       city_esc,
                       (unsigned)settings_effective_brightness(),
                       display_full_frame() ? "true" : "false",
-                      (unsigned)esp_get_free_heap_size());
+                      (unsigned)esp_get_free_heap_size(),
+                      (unsigned)app_current_screen());
 
     pomo_snapshot_t snap;
     pomodoro_snapshot(&snap);
@@ -614,6 +615,23 @@ static esp_err_t brightness_post_handler(httpd_req_t *req)
         return send_error(req, "500 Internal Server Error", "could not save brightness");
     }
     ESP_LOGI(TAG, "brightness: %d%%", value);
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t screen_post_handler(httpd_req_t *req)
+{
+    int value = -1;
+    if (!query_get_int(req, "value", &value)) {
+        return send_error(req, "400 Bad Request", "screen value is required");
+    }
+    if (value < 0 || value >= 5) {
+        return send_error(req, "400 Bad Request", "screen value must be 0..4");
+    }
+    if (g_settings.screen_hidden & (1u << value)) {
+        return send_error(req, "400 Bad Request", "screen is hidden in the carousel");
+    }
+    app_request_screen((uint8_t)value);
+    ESP_LOGI(TAG, "web screen switch requested: %d", value);
     return send_json(req, "200 OK", "{\"ok\":true}");
 }
 
@@ -1084,6 +1102,7 @@ int web_start(void)
     register_uri("/api/language", HTTP_POST, language_post_handler);
     register_uri("/api/clock-prefs", HTTP_POST, clock_prefs_post_handler);
     register_uri("/api/screen-order", HTTP_POST, screen_order_post_handler);
+    register_uri("/api/screen", HTTP_POST, screen_post_handler);
     register_uri("/api/mini-order", HTTP_POST, mini_order_post_handler);
     register_uri("/api/apps/data", HTTP_GET, apps_data_get_handler);
     register_uri("/api/apps/data", HTTP_POST, apps_data_post_handler);
