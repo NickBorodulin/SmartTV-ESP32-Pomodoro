@@ -1,13 +1,25 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.14.0)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.14.1)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's new in 0.14.0 (2026-12-26)
+## What's fixed in 0.14.1 (2026-12-26)
+
+- The Flip `focus_hide` checkbox is now synchronized from `/api/info` on
+  every refresh. A short tap on the Flip clock screen also toggles this
+  preference (intentional shortcut); previously the web page read the
+  checkbox only once, so a device-side tap left the displayed tick stale.
+  The UI now also tells the user about the tap shortcut.
+- First-install note: the original project's `loader` is for
+  SmallTV Ultra (ESP8266), not for the ESP32 SmallTV Pro. Flash our
+  full `pomodoro-0.14.1-factory.bin` at 0x0 over USB; no extra loader
+  is needed, and later updates use the OTA image.
+
+## What was new in 0.14.0 (2026-12-26)
 
 - `pixel6x8_map.h`: map U+00B0 (`°`, UTF-8 C2 B0) to the original
   CP437 0xF8 ring glyph.  `flip_face.c` now measures the temperature

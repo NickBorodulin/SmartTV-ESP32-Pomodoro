@@ -1798,5 +1798,13 @@
   "pt": "- ativo",
   "es": "— activo",
   "it": "– attivo"
+ },
+ "Короткий тап по экрану часов тоже переключает влажность и фокусы.": {
+  "en": "A short tap on the watch screen also switches humidity and focus.",
+  "de": "Durch kurzes Tippen auf den Bildschirm der Uhr werden außerdem Luftfeuchtigkeit und Fokus umgeschaltet.",
+  "fr": "Un appui court sur l'écran de la montre modifie également l'humidité et la mise au point.",
+  "pt": "Um breve toque na tela do relógio também altera a umidade e o foco.",
+  "es": "Un breve toque en la pantalla del reloj también cambia la humedad y el enfoque.",
+  "it": "Un breve tocco sullo schermo dell'orologio cambia anche l'umidità e la messa a fuoco."
  }
 }

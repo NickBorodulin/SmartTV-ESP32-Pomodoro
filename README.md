@@ -10,7 +10,27 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.14.0 (2026-12-26)
+## Current version — v0.14.1 (2026-12-26)
+
+What's fixed in 0.14.1:
+
+- **Flip humidity checkbox now stays in sync.** `focus_hide` can also be
+  toggled by a short tap on the Flip clock screen (this is our intentional
+  shortcut, documented in the UI now). The web page used to read the
+  checkbox only once when first opened, so after a device-side tap it
+  could still show the old tick while Flip showed the focus counter.
+  `/api/info` is now applied to the checkbox on every refresh. The UI also
+  shows a hint that a short tap on the clock toggles humidity/focuses.
+- **First installation from factory firmware:** no separate loader is
+  needed for the ESP32 SmallTV Pro. The `loader` from the original
+  `smalltv-pomodoro` project is for **SmallTV Ultra (ESP8266)** and must
+  not be used on our device. Flash the full
+  `pomodoro-0.14.1-factory.bin` over USB at **0x0** with ESP32 esptool /
+  Flash Download Tool; it contains the ESP32 bootloader, partition table
+  and app, and first boot creates and populates LittleFS. After that,
+  OTA uses the `-ota.bin` image.
+
+## What was in v0.14.0 (2026-12-26)
 
 What's new in 0.14.0:
 
@@ -605,13 +625,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.14.0 (OTA, without cable)
+### How to update to v0.14.1 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.14.0-ota.bin`](dist/pomodoro-0.14.0-ota.bin)
-   (1,807,920 bytes) and click “Update”.
-3. After rebooting, the version should become `0.14.0`; HTML is updated
+   [`dist/pomodoro-0.14.1-ota.bin`](dist/pomodoro-0.14.1-ota.bin)
+   (1,809,392 bytes) and click “Update”.
+3. After rebooting, the version should become `0.14.1`; HTML is updated
    automatically. Existing installed JSON packages (including an edited
    `temps.json`) are preserved. Settings and themes are preserved too.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
@@ -624,13 +644,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.14.0-ota.bin`](dist/pomodoro-0.14.0-ota.bin) | app image for OTA (1,807,920 bytes) |
-| [`dist/pomodoro-0.14.0-factory.bin`](dist/pomodoro-0.14.0-factory.bin) | full image for flashing cable with 0x0 (1,873,456 bytes) |
+| [`dist/pomodoro-0.14.1-ota.bin`](dist/pomodoro-0.14.1-ota.bin) | app image for OTA (1,809,392 bytes) |
+| [`dist/pomodoro-0.14.1-factory.bin`](dist/pomodoro-0.14.1-factory.bin) | full image for flashing cable with 0x0 (1,874,928 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.14.0: `dfcd538d112632b63f6748ee8920757a67f774ec4f6a36aef39db99f0d513181`
+SHA-256 OTA v0.14.1: `f9b8db9f4cd75f0f7c7e35b4394a2578c3908f736c51e839d01a6a1d2455f344`
 
-`dist/` also contains images v0.13.0, v0.12.3, v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.14.0, v0.13.0, v0.12.3, v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 

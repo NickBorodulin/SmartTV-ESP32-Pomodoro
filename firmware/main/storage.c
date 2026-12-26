@@ -14,7 +14,7 @@ static const char *TAG = "storage";
 static bool s_ok;
 
 #define STORAGE_PARTITION_LABEL "spiffs"
-#define STORAGE_ASSET_VERSION "0.14.0"
+#define STORAGE_ASSET_VERSION "0.14.1"
 #define STORAGE_VERSION_PATH STORAGE_MOUNT_POINT "/assets.version"
 
 static bool path_exists(const char *path)
