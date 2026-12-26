@@ -10,6 +10,7 @@
 #include "pomodoro.h"
 #include "settings.h"
 #include "weather.h"
+#include "theme.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -780,6 +781,95 @@ static esp_err_t face_delete_post_handler(httpd_req_t *req)
     return send_json(req, "200 OK", "{\"ok\":true}");
 }
 
+static esp_err_t themes_get_handler(httpd_req_t *req)
+{
+    static char json[4096];
+    theme_entry_t list[8];
+    int n = theme_list(list, 8);
+    char active_esc[160];
+    json_escape(active_esc, sizeof(active_esc), theme_active_id());
+    int pos = snprintf(json, sizeof(json),
+                       "{\"ok\":true,\"active\":\"%s\",\"themes\":[", active_esc);
+    if (pos < 0 || (size_t)pos >= sizeof(json)) return send_error(req, "500 Internal Server Error", "theme list too large");
+    for (int i = 0; i < n; ++i) {
+        char name_esc[200];
+        json_escape(name_esc, sizeof(name_esc), list[i].name);
+        pos = append_json(json, sizeof(json), pos,
+                          "%s{\"id\":\"%s\",\"name\":\"%s\",\"active\":%s,\"bytes\":%u}",
+                          i ? "," : "", list[i].id, name_esc,
+                          list[i].active ? "true" : "false",
+                          (unsigned)list[i].bytes);
+        if (pos < 0) return send_error(req, "500 Internal Server Error", "theme list too large");
+    }
+    pos = append_json(json, sizeof(json), pos, "]}");
+    if (pos < 0) return send_error(req, "500 Internal Server Error", "theme list too large");
+    return send_json(req, "200 OK", json);
+}
+
+static esp_err_t theme_install_post_handler(httpd_req_t *req)
+{
+    if (req->content_len == 0 || req->content_len > THEME_MAX_ZIP) {
+        return send_error(req, "400 Bad Request", "theme ZIP is empty or too large");
+    }
+    theme_ensure_dir();
+    FILE *f = fopen(THEME_UPLOAD_PATH, "wb");
+    if (!f) return send_error(req, "500 Internal Server Error", "cannot create theme upload file");
+    uint8_t buf[512];
+    size_t left = req->content_len;
+    bool written = true;
+    while (left > 0) {
+        const size_t want = left < sizeof(buf) ? left : sizeof(buf);
+        int n = httpd_req_recv(req, (char *)buf, want);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n <= 0 || fwrite(buf, 1, (size_t)n, f) != (size_t)n) {
+            written = false;
+            break;
+        }
+        left -= (size_t)n;
+    }
+    if (fclose(f) != 0) written = false;
+    if (!written || left != 0) {
+        remove(THEME_UPLOAD_PATH);
+        return send_error(req, "400 Bad Request", "theme upload was interrupted");
+    }
+    char id[THEME_ID_MAX], name[THEME_NAME_MAX], err[160];
+    bool ok = theme_install_zip(THEME_UPLOAD_PATH, id, sizeof(id),
+                                name, sizeof(name), err, sizeof(err));
+    remove(THEME_UPLOAD_PATH);
+    if (!ok) return send_error(req, "400 Bad Request", err[0] ? err : "theme install failed");
+    char name_esc[200], reply[320];
+    json_escape(name_esc, sizeof(name_esc), name);
+    snprintf(reply, sizeof(reply), "{\"ok\":true,\"id\":\"%s\",\"name\":\"%s\"}",
+             id, name_esc);
+    return send_json(req, "200 OK", reply);
+}
+
+static esp_err_t theme_apply_post_handler(httpd_req_t *req)
+{
+    char id[THEME_ID_MAX];
+    if (!query_get(req, "id", id, sizeof(id))) {
+        return send_error(req, "400 Bad Request", "theme id is required");
+    }
+    char err[160];
+    if (!theme_apply(id, err, sizeof(err))) {
+        return send_error(req, "400 Bad Request", err[0] ? err : "theme failed to load");
+    }
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+
+static esp_err_t theme_delete_post_handler(httpd_req_t *req)
+{
+    char id[THEME_ID_MAX];
+    if (!query_get(req, "id", id, sizeof(id)) || id[0] == '\0') {
+        return send_error(req, "400 Bad Request", "id is required");
+    }
+    char err[160];
+    if (!theme_delete(id, err, sizeof(err))) {
+        return send_error(req, "400 Bad Request", err[0] ? err : "theme delete failed");
+    }
+    return send_json(req, "200 OK", "{\"ok\":true}");
+}
+
 static esp_err_t weather_face_post_handler(httpd_req_t *req)
 {
     char value[FACEPACK_MAX_ID];
@@ -1101,6 +1191,10 @@ int web_start(void)
     register_uri("/api/faces", HTTP_GET, faces_get_handler);
     register_uri("/api/face-install", HTTP_POST, face_install_post_handler);
     register_uri("/api/face-delete", HTTP_POST, face_delete_post_handler);
+    register_uri("/api/themes", HTTP_GET, themes_get_handler);
+    register_uri("/api/theme-install", HTTP_POST, theme_install_post_handler);
+    register_uri("/api/theme-apply", HTTP_POST, theme_apply_post_handler);
+    register_uri("/api/theme-delete", HTTP_POST, theme_delete_post_handler);
     register_uri("/api/weather-face", HTTP_POST, weather_face_post_handler);
     register_uri("/api/language", HTTP_POST, language_post_handler);
     register_uri("/api/clock-prefs", HTTP_POST, clock_prefs_post_handler);

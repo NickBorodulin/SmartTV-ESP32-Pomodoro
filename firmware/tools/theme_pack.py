@@ -227,7 +227,9 @@ def _check_bmp(path: Path, width: int, height: int) -> None:
 def _zip_info(name: str) -> zipfile.ZipInfo:
     # A fixed timestamp makes the archive reproducible.
     info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
-    info.compress_type = zipfile.ZIP_DEFLATED
+    # The ESP32 theme installer reads STORE entries directly; it has no
+    # inflate library.  BMPs are already uncompressed, so this costs little.
+    info.compress_type = zipfile.ZIP_STORED
     info.external_attr = 0o644 << 16
     return info
 
@@ -339,7 +341,7 @@ def main(argv: list[str] | None = None) -> int:
 
     size = result.stat().st_size
     print(f"built {result} ({size} bytes)")
-    print(f"  theme.json, boot.bmp, 5 carousel icons (BMP 24-bit)")
+    print(f"  theme.json, boot.bmp, 5 carousel icons (BMP 24-bit, ZIP STORE)")
     print(f"  transparent icon key: {ICON_KEY_HEX}")
     return 0
 

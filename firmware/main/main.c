@@ -1,5 +1,5 @@
 /*
- * Pomodoro v0.12.3
+ * Pomodoro v0.13.0
  *
  * ESP32 firmware for the GeekMagic SmallTV Pro.
  *   - CLOCK mode: station-only Wi-Fi, NTP clock on the 240x240 ST7789;
@@ -49,6 +49,7 @@
 #include "pomodoro.h"
 #include "settings.h"
 #include "storage.h"
+#include "theme.h"
 #include "touch.h"
 #include "web.h"
 #include "weather.h"
@@ -83,26 +84,27 @@ void app_request_setup(void)
 
 #define RGB565(r, g, b) ((uint16_t)((((r) & 0xF8) << 8) | (((g) & 0xFC) << 3) | ((b) >> 3)))
 
-static const uint16_t COL_BG      = RGB565(11, 15, 20);
-static const uint16_t COL_TEXT    = RGB565(236, 231, 220);
-static const uint16_t COL_TITLE   = RGB565(255, 90, 71);
-static const uint16_t COL_MUTED   = RGB565(125, 143, 162);
-static const uint16_t COL_GREEN   = RGB565(90, 200, 137);
-static const uint16_t COL_LINE    = RGB565(38, 52, 66);
-static const uint16_t COL_AMBER   = RGB565(255, 180, 100);
-static const uint16_t COL_CYAN    = RGB565(0, 220, 255);
-static const uint16_t COL_MAGENTA = RGB565(255, 45, 155);
-static const uint16_t COL_CARD    __attribute__((unused)) = RGB565(19, 28, 39);
+/* Built-in colours are the defaults; an active theme replaces the palette. */
+#define COL_BG        theme_color(THEME_COLOR_BG)
+#define COL_TEXT      theme_color(THEME_COLOR_TEXT)
+#define COL_TITLE     theme_color(THEME_COLOR_ACCENT)
+#define COL_MUTED     theme_color(THEME_COLOR_MUTED)
+#define COL_GREEN     theme_color(THEME_COLOR_GREEN)
+#define COL_LINE      theme_color(THEME_COLOR_LINE)
+#define COL_AMBER     theme_color(THEME_COLOR_AMBER)
+#define COL_CYAN      theme_color(THEME_COLOR_CYAN)
+#define COL_MAGENTA   theme_color(THEME_COLOR_MAGENTA)
+#define COL_CARD      theme_color(THEME_COLOR_CARD)
 
 /* Original Pomodoro screen palette (ui_kit.h of smalltv-pomodoro). */
-static const uint16_t COL_POMO_BG    = RGB565(0, 0, 0);
-static const uint16_t COL_POMO_DIM   = RGB565(30, 30, 34);
-static const uint16_t COL_POMO_MUTED = RGB565(125, 125, 135);
-static const uint16_t COL_POMO_TEXT  = RGB565(242, 242, 242);
-static const uint16_t COL_POMO_SHORT = RGB565(62, 207, 122);
-static const uint16_t COL_POMO_LONG  = RGB565(79, 141, 255);
-static const uint16_t COL_WX_BG       = RGB565(6, 16, 28);
-static const uint16_t COL_WIN95_TEAL  = RGB565(0, 84, 84);
+#define COL_POMO_BG    theme_color(THEME_COLOR_POMO_BG)
+#define COL_POMO_DIM   theme_color(THEME_COLOR_POMO_DIM)
+#define COL_POMO_MUTED theme_color(THEME_COLOR_POMO_MUTED)
+#define COL_POMO_TEXT  theme_color(THEME_COLOR_POMO_TEXT)
+#define COL_POMO_SHORT theme_color(THEME_COLOR_POMO_SHORT)
+#define COL_POMO_LONG  theme_color(THEME_COLOR_POMO_LONG)
+#define COL_WX_BG      theme_color(THEME_COLOR_WX_BG)
+#define COL_WIN95_TEAL theme_color(THEME_COLOR_WIN95_TEAL)
 
 /* Device-level screens (the five-item carousel uses this order). */
 enum {
@@ -214,7 +216,7 @@ static bool time_is_valid(time_t t)
 
 static void draw_header_color(uint16_t color)
 {
-    display_draw_text(12, 10, "POMODORO", 2, color);
+    display_draw_text(12, 10, "POMODORO", theme_font_size(THEME_FONT_TITLE), color);
     char ver[16];
     snprintf(ver, sizeof(ver), "v%s", POMO_VERSION);
     int vw = display_text_width(ver, 1);
@@ -259,15 +261,15 @@ static void draw_ui_contents(time_t now)
     } else {
         snprintf(clock, sizeof(clock), "--:--");
     }
-    centered_text(50, clock, 5, COL_TEXT);
+    centered_text(50, clock, theme_font_size(THEME_FONT_CLOCK), COL_TEXT);
 
     /* Date or a hint that SNTP has not answered yet. */
     if (valid) {
         char date[16];
         strftime(date, sizeof(date), "%d.%m.%Y", &tm_now);
-        centered_text(102, date, 2, COL_MUTED);
+        centered_text(102, date, theme_font_size(THEME_FONT_DATE), COL_MUTED);
     } else {
-        centered_text(108, i18n_get(I18N_WAIT_TIME), 1, COL_MUTED);
+        centered_text(108, i18n_get(I18N_WAIT_TIME), theme_font_size(THEME_FONT_HINT), COL_MUTED);
     }
     draw_weather_line(118, COL_MUTED);
 
@@ -280,8 +282,8 @@ static void draw_ui_contents(time_t now)
         centered_text(143, ip, 2, COL_GREEN);
         char url[40];
         snprintf(url, sizeof(url), "http://%s/", ip);
-        centered_text(166, url, 1, COL_MUTED);
-        centered_text(184, i18n_get(I18N_OTA_READY), 2, COL_TEXT);
+        centered_text(166, url, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text(184, i18n_get(I18N_OTA_READY), theme_font_size(THEME_FONT_LABEL), COL_TEXT);
 
         wifi_get_ssid(ssid, sizeof(ssid));
         char wifi_line[48];
@@ -289,8 +291,8 @@ static void draw_ui_contents(time_t now)
         if (strlen(wifi_line) > 27) {
             wifi_line[27] = '\0';
         }
-        centered_text(207, wifi_line, 1, COL_MUTED);
-        centered_text_6x8(223, i18n_get(I18N_TAP_FOCUS_SETUP), 1, COL_LINE);
+        centered_text(207, wifi_line, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text_6x8(223, i18n_get(I18N_TAP_FOCUS_SETUP), theme_font_size(THEME_FONT_HINT), COL_LINE);
     } else {
         centered_text(145, "WiFi...", 2, COL_AMBER);
         wifi_get_ssid(ssid, sizeof(ssid));
@@ -299,9 +301,9 @@ static void draw_ui_contents(time_t now)
         if (strlen(ssid_line) > 28) {
             ssid_line[28] = '\0';
         }
-        centered_text(170, ssid_line, 1, COL_MUTED);
-        centered_text(187, i18n_get(I18N_CONNECTING), 1, COL_MUTED);
-        centered_text_6x8(210, i18n_get(I18N_TAP_FOCUS_SETUP), 1, COL_LINE);
+        centered_text(170, ssid_line, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text(187, i18n_get(I18N_CONNECTING), theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text_6x8(210, i18n_get(I18N_TAP_FOCUS_SETUP), theme_font_size(THEME_FONT_HINT), COL_LINE);
     }
 }
 
@@ -321,17 +323,18 @@ static void draw_neon_contents(time_t now)
     } else {
         snprintf(clock, sizeof(clock), "--:--");
     }
-    int cw = display_text_width(clock, 5);
+    const int clock_scale = theme_font_size(THEME_FONT_CLOCK);
+    int cw = display_text_width(clock, clock_scale);
     int cx = (LCD_H_RES - cw) / 2;
-    display_draw_text(cx + 2, 52, clock, 5, COL_MAGENTA);
-    display_draw_text(cx, 50, clock, 5, COL_CYAN);
+    display_draw_text(cx + 2, 52, clock, clock_scale, COL_MAGENTA);
+    display_draw_text(cx, 50, clock, clock_scale, COL_CYAN);
 
     if (valid) {
         char date[16];
         strftime(date, sizeof(date), "%d.%m.%Y", &tm_now);
-        centered_text(102, date, 2, COL_MAGENTA);
+        centered_text(102, date, theme_font_size(THEME_FONT_DATE), COL_MAGENTA);
     } else {
-        centered_text(108, i18n_get(I18N_WAIT_TIME), 1, COL_MUTED);
+        centered_text(108, i18n_get(I18N_WAIT_TIME), theme_font_size(THEME_FONT_HINT), COL_MUTED);
     }
     draw_weather_line(118, COL_MAGENTA);
 
@@ -343,23 +346,23 @@ static void draw_neon_contents(time_t now)
         centered_text(143, ip, 2, COL_CYAN);
         char url[40];
         snprintf(url, sizeof(url), "http://%s/", ip);
-        centered_text(166, url, 1, COL_MUTED);
-        centered_text(184, i18n_get(I18N_OTA_READY), 2, COL_MAGENTA);
+        centered_text(166, url, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text(184, i18n_get(I18N_OTA_READY), theme_font_size(THEME_FONT_LABEL), COL_MAGENTA);
         wifi_get_ssid(ssid, sizeof(ssid));
         char wifi_line[48];
         snprintf(wifi_line, sizeof(wifi_line), "WiFi: %s", ssid);
         if (strlen(wifi_line) > 27) wifi_line[27] = '\0';
-        centered_text(207, wifi_line, 1, COL_MUTED);
-        centered_text_6x8(223, i18n_get(I18N_TAP_FOCUS_SETUP), 1, COL_LINE);
+        centered_text(207, wifi_line, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text_6x8(223, i18n_get(I18N_TAP_FOCUS_SETUP), theme_font_size(THEME_FONT_HINT), COL_LINE);
     } else {
         centered_text(145, "WiFi...", 2, COL_AMBER);
         wifi_get_ssid(ssid, sizeof(ssid));
         char ssid_line[48];
         snprintf(ssid_line, sizeof(ssid_line), "SSID: %s", ssid);
         if (strlen(ssid_line) > 28) ssid_line[28] = '\0';
-        centered_text(170, ssid_line, 1, COL_MUTED);
-        centered_text(187, i18n_get(I18N_CONNECTING), 1, COL_MUTED);
-        centered_text_6x8(210, i18n_get(I18N_TAP_FOCUS_SETUP), 1, COL_LINE);
+        centered_text(170, ssid_line, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text(187, i18n_get(I18N_CONNECTING), theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text_6x8(210, i18n_get(I18N_TAP_FOCUS_SETUP), theme_font_size(THEME_FONT_HINT), COL_LINE);
     }
 }
 
@@ -585,7 +588,7 @@ static void draw_pomodoro_contents(const pomo_snapshot_t *snap)
     const char *label = is_work ? i18n_get((i18n_id_t)(I18N_ACT_READ + act))
                                 : i18n_get(snap->phase == POMO_PHASE_SHORT
                                            ? I18N_SHORT_BREAK : I18N_LONG_BREAK);
-    centered_text_6x8(46, label, 2, accent);
+    centered_text_6x8(46, label, theme_font_size(THEME_FONT_LABEL), accent);
 
     uint32_t secs = (ring_remaining + 999u) / 1000u;
     int mins = (int)(secs / 60u);
@@ -650,7 +653,7 @@ static void draw_pomodoro_contents(const pomo_snapshot_t *snap)
                      et.tm_hour, et.tm_min);
         }
     }
-    if (st[0]) centered_text_6x8(186, st, 1, snap->running ? COL_POMO_MUTED : COL_POMO_TEXT);
+    if (st[0]) centered_text_6x8(186, st, theme_font_size(THEME_FONT_HINT), snap->running ? COL_POMO_MUTED : COL_POMO_TEXT);
 }
 
 static void mini_reload(void)
@@ -740,12 +743,14 @@ static void draw_carousel_contents(int band_y)
     const int ix = (LCD_H_RES - iw) / 2, iy = 30;
 
     centered_text_6x8(8, i18n_get(I18N_SCREENS), 1, COL_TEXT);
-    for (int j = 0; j < ic->w * ic->h; ++j) {
-        int py = iy + (j / ic->w) * scale;
-        if (py + scale <= band_y || py >= band_y + DISPLAY_BAND_HEIGHT) continue;
-        uint8_t v = (j & 1) ? (ic->px[j / 2] & 15) : (ic->px[j / 2] >> 4);
-        if (v == 0 || v > ic->pal_count) continue;
-        display_fill_rect(ix + (j % ic->w) * scale, py, scale, scale, ic->pal[v - 1]);
+    if (!theme_draw_carousel_icon((int)screen, ix, iy, scale)) {
+        for (int j = 0; j < ic->w * ic->h; ++j) {
+            int py = iy + (j / ic->w) * scale;
+            if (py + scale <= band_y || py >= band_y + DISPLAY_BAND_HEIGHT) continue;
+            uint8_t v = (j & 1) ? (ic->px[j / 2] & 15) : (ic->px[j / 2] >> 4);
+            if (v == 0 || v > ic->pal_count) continue;
+            display_fill_rect(ix + (j % ic->w) * scale, py, scale, scale, ic->pal[v - 1]);
+        }
     }
     const char *label = i18n_get((i18n_id_t)(I18N_SCREEN_CLOCK + screen));
     int lw = display_text_width_6x8(label, 3);
@@ -761,12 +766,15 @@ static void draw_weather_screen(uint32_t ms)
 {
     uint16_t step = (uint16_t)(ms / 150);
     s_weather_step_drawn = step;
+    const int value_scale = theme_font_size(THEME_FONT_VALUE);
+    const int label_scale = theme_font_size(THEME_FONT_LABEL);
+    const int hint_scale = theme_font_size(THEME_FONT_HINT);
     weather_info_t wx;
     bool wok = g_settings.weather_on && weather_get(&wx) && wx.valid;
-    centered_text_6x8(6, i18n_get(I18N_WX_WEATHER), 1, COL_MUTED);
+    centered_text_6x8(6, i18n_get(I18N_WX_WEATHER), hint_scale, COL_MUTED);
     if (!wok) {
         centered_text(95, "--°", 5, COL_TEXT);
-        centered_text_6x8(160, i18n_get(I18N_CONNECTING), 1, COL_MUTED);
+        centered_text_6x8(160, i18n_get(I18N_CONNECTING), hint_scale, COL_MUTED);
         return;
     }
     const time_t now = time(NULL);
@@ -778,48 +786,48 @@ static void draw_weather_screen(uint32_t ms)
         flip_weather_icon_draw(72, 22, 4, wx.code, day, step);
         char t[16];
         snprintf(t, sizeof(t), "%d°", (int)lroundf(weather_display_temp(wx.temp_c)));
-        int tw = display_text_width_6x8(t, 7);
-        display_draw_text_6x8(120 - tw / 2, 120, t, 7, COL_TEXT);
-        centered_text_6x8(176, weather_describe(wx.code), 2, COL_TEXT);
+        int tw = display_text_width_6x8(t, value_scale);
+        display_draw_text_6x8(120 - tw / 2, 120, t, value_scale, COL_TEXT);
+        centered_text_6x8(176, weather_describe(wx.code), label_scale, COL_TEXT);
         char hl[40];
         snprintf(hl, sizeof(hl), "%s %d°  %s %d°",
                  i18n_get(I18N_HIGH), (int)lroundf(weather_display_temp(wx.tmax[0])),
                  i18n_get(I18N_LOW), (int)lroundf(weather_display_temp(wx.tmin[0])));
-        centered_text_6x8(201, hl, 1, COL_MUTED);
+        centered_text_6x8(201, hl, hint_scale, COL_MUTED);
         if (g_settings.weather_city[0])
-            centered_text_6x8(217, g_settings.weather_city, 1, COL_MUTED);
+            centered_text_6x8(217, g_settings.weather_city, hint_scale, COL_MUTED);
     } else if (s_weather_view == 1) {
-        centered_text_6x8(30, "6H", 1, COL_MUTED);
+        centered_text_6x8(30, "6H", hint_scale, COL_MUTED);
         int n = wx.hour_count < WEATHER_HOURS ? wx.hour_count : WEATHER_HOURS;
         for (int i = 0; i < n; ++i) {
             int x = 20 + i * 40;
-            int hw = display_text_width_6x8(wx.hour[i], 1);
-            display_draw_text_6x8(x - hw / 2, 62, wx.hour[i], 1, COL_MUTED);
+            int hw = display_text_width_6x8(wx.hour[i], hint_scale);
+            display_draw_text_6x8(x - hw / 2, 62, wx.hour[i], hint_scale, COL_MUTED);
             flip_weather_icon_draw(x - 12, 80, 1, wx.hcode[i], day, step);
             char t[10];
             snprintf(t, sizeof(t), "%d°", (int)lroundf(weather_display_temp(wx.htemp[i])));
-            int tw = display_text_width_6x8(t, 2);
-            display_draw_text_6x8(x - tw / 2, 116, t, 2, COL_TEXT);
+            int tw = display_text_width_6x8(t, label_scale);
+            display_draw_text_6x8(x - tw / 2, 116, t, label_scale, COL_TEXT);
         }
-        if (n == 0) centered_text_6x8(120, i18n_get(I18N_CONNECTING), 1, COL_MUTED);
+        if (n == 0) centered_text_6x8(120, i18n_get(I18N_CONNECTING), hint_scale, COL_MUTED);
     } else {
-        centered_text_6x8(30, "3D", 1, COL_MUTED);
+        centered_text_6x8(30, "3D", hint_scale, COL_MUTED);
         for (int i = 0; i < WEATHER_DAYS; ++i) {
             int x = 40 + i * 80;
             char d[8] = "--";
             if (strlen(wx.day[i]) == 10)
                 snprintf(d, sizeof(d), "%c%c.%c%c", wx.day[i][8], wx.day[i][9],
                          wx.day[i][5], wx.day[i][6]);
-            int dw = display_text_width_6x8(d, 1);
-            display_draw_text_6x8(x - dw / 2, 62, d, 1, COL_MUTED);
+            int dw = display_text_width_6x8(d, hint_scale);
+            display_draw_text_6x8(x - dw / 2, 62, d, hint_scale, COL_MUTED);
             flip_weather_icon_draw(x - 12, 80, 1, wx.dcode[i], day, step);
             char hi[10], lo[10];
             snprintf(hi, sizeof(hi), "%d°", (int)lroundf(weather_display_temp(wx.tmax[i])));
             snprintf(lo, sizeof(lo), "%d°", (int)lroundf(weather_display_temp(wx.tmin[i])));
-            int hw = display_text_width_6x8(hi, 2);
-            display_draw_text_6x8(x - hw / 2, 116, hi, 2, COL_TITLE);
-            int lw = display_text_width_6x8(lo, 2);
-            display_draw_text_6x8(x - lw / 2, 139, lo, 2, COL_MUTED);
+            int hw = display_text_width_6x8(hi, label_scale);
+            display_draw_text_6x8(x - hw / 2, 116, hi, label_scale, COL_TITLE);
+            int lw = display_text_width_6x8(lo, label_scale);
+            display_draw_text_6x8(x - lw / 2, 139, lo, label_scale, COL_MUTED);
         }
     }
     for (int i = 0; i < 3; ++i) {
@@ -831,7 +839,7 @@ static void draw_weather_screen(uint32_t ms)
 static void draw_settings_screen(uint32_t ms)
 {
     s_settings_step_drawn = (uint16_t)(ms / 70);
-    centered_text_6x8(8, i18n_get(I18N_SCREEN_SETTINGS), 2, COL_TEXT);
+    centered_text_6x8(8, i18n_get(I18N_SCREEN_SETTINGS), theme_font_size(THEME_FONT_TITLE), COL_TEXT);
     int bounce = (int)(fabsf(sinf((float)ms * 0.0062831853f)) * 18.0f);
     draw_tomato_rows(TOMATE_FELIZ, 88, 48 - bounce, 4);
     char ip[16] = "";
@@ -839,10 +847,10 @@ static void draw_settings_screen(uint32_t ms)
         centered_text(133, ip, 2, COL_GREEN);
         char url[40];
         snprintf(url, sizeof(url), "http://%s/", ip);
-        centered_text_6x8(158, url, 1, COL_MUTED);
-        centered_text_6x8(177, i18n_get(I18N_OTA_READY), 1, COL_TEXT);
+        centered_text_6x8(158, url, theme_font_size(THEME_FONT_HINT), COL_MUTED);
+        centered_text_6x8(177, i18n_get(I18N_OTA_READY), theme_font_size(THEME_FONT_HINT), COL_TEXT);
     } else {
-        centered_text_6x8(142, i18n_get(I18N_CONNECTING), 1, COL_MUTED);
+        centered_text_6x8(142, i18n_get(I18N_CONNECTING), theme_font_size(THEME_FONT_HINT), COL_MUTED);
     }
 }
 
@@ -1066,13 +1074,25 @@ void app_main(void)
 
     init_nvs();
     settings_init();
+    theme_init();
     s_screen = g_settings.boot_screen < DEV_SCREEN_COUNT
                ? g_settings.boot_screen : DEV_SCREEN_CLOCK;
     if (!screen_is_visible(s_screen)) s_screen = screen_visible_at(0);
+
+    /* Mount LittleFS and, on the very first boot after the OTA, write the
+     * default HTML + QR from the embedded bootstrap copies. The active theme
+     * must be loaded before drawing the boot screen. */
+    const bool storage_ok = storage_init();
+    if (!storage_ok) {
+        ESP_LOGE(TAG, "LittleFS / assets unavailable; continuing with fallbacks");
+    }
+    theme_ensure_dir();
+    if (g_settings.theme_id[0]) theme_reload();
+
     ESP_ERROR_CHECK(display_init());
     display_set_backlight(g_settings.brightness);
     const uint32_t splash_started_ms = (uint32_t)now_ms();
-    boot_splash_draw();
+    if (!theme_draw_boot_bmp()) boot_splash_draw();
 
     setenv("TZ", POMO_TZ, 1);
     tzset();
@@ -1086,13 +1106,6 @@ void app_main(void)
         ESP_LOGI(TAG, "SETUP mode requested before reset");
     }
 
-    /* Mount LittleFS and, on the very first boot after the OTA, write the
-     * default HTML + QR from the embedded bootstrap copies. No serial cable
-     * is needed for this migration. */
-    const bool storage_ok = storage_init();
-    if (!storage_ok) {
-        ESP_LOGE(TAG, "LittleFS / assets unavailable; continuing with fallbacks");
-    }
     mini_reload();
     if (mini_id_known(g_settings.face_id)) {
         ESP_LOGW(TAG, "face_id '%s' is a miniapp; resetting clock face to classic",
@@ -1128,8 +1141,9 @@ void app_main(void)
     }
 
     uint32_t splash_elapsed = (uint32_t)now_ms() - splash_started_ms;
-    if (splash_elapsed < BOOT_SPLASH_MS) {
-        vTaskDelay(pdMS_TO_TICKS(BOOT_SPLASH_MS - splash_elapsed));
+    const uint32_t boot_ms = theme_boot_ms();
+    if (splash_elapsed < boot_ms) {
+        vTaskDelay(pdMS_TO_TICKS(boot_ms - splash_elapsed));
     }
     /* Full-frame buffer temporarily disabled: after adding multi-query
      * selectors it leaves too little contiguous heap for facepack

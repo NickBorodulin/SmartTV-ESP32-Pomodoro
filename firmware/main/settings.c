@@ -121,6 +121,12 @@ void settings_init(void)
         if (nvs_get_str(h, "wfaceid", wfid, &wfidlen) == ESP_OK)
             snprintf(g_settings.weather_face_id, sizeof(g_settings.weather_face_id), "%s", wfid);
     }
+    {
+        char tid[sizeof(g_settings.theme_id)] = "";
+        size_t tidlen = sizeof(tid);
+        if (nvs_get_str(h, "themeid", tid, &tidlen) == ESP_OK)
+            snprintf(g_settings.theme_id, sizeof(g_settings.theme_id), "%s", tid);
+    }
     if (nvs_get_i32(h, "wxlat", &i32) == ESP_OK) g_settings.weather_lat_e4 = i32;
     if (nvs_get_i32(h, "wxlon", &i32) == ESP_OK) g_settings.weather_lon_e4 = i32;
 
@@ -173,6 +179,7 @@ bool settings_save(void)
     if (err == ESP_OK) err = nvs_set_i32(h, "wxlat", g_settings.weather_lat_e4);
     if (err == ESP_OK) err = nvs_set_i32(h, "wxlon", g_settings.weather_lon_e4);
     if (err == ESP_OK) err = nvs_set_str(h, "wfaceid", g_settings.weather_face_id);
+    if (err == ESP_OK) err = nvs_set_str(h, "themeid", g_settings.theme_id);
     if (err == ESP_OK) err = nvs_commit(h);
     nvs_close(h);
     if (err != ESP_OK) {

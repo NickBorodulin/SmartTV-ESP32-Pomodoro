@@ -10,7 +10,47 @@ timer, weather, JSON mini-apps, web control panel and OTA updates.
 
 GitHub: [NickBorodulin/SmartTV-ESP32-Pomodoro](https://github.com/NickBorodulin/SmartTV-ESP32-Pomodoro)
 
-## Current version — v0.12.3 (2026-12-26)
+## Current version — v0.13.0 (2026-12-26)
+
+What's new in 0.13.0:
+
+- **Device themes.** A theme is one `theme.zip` with `theme.json`,
+  `boot.bmp` (240×240, 24-bit) and five 32×32 carousel icons
+  (`icons/clock.bmp` … `icons/settings.bmp`, `#FF00FF` is transparent).
+  Install from **Settings → Themes**; keep 2–3 themes and use
+  Apply/Delete. The active theme is stored in NVS and survives reboot.
+- **New APIs:** `GET /api/themes`, `POST /api/theme-install` (raw ZIP),
+  `POST /api/theme-apply?id=<id|empty>`, `POST /api/theme-delete?id=<id>`.
+  `theme.json` supports `boot_ms` (1000–10000), `colors` (`bg`, `text`,
+  `muted`, `accent`, `card`, `line`; optional extra semantic colours) and
+  `font.sizes` (`clock`, `date`, `title`, `label`, `value`, `hint`).
+  The builder is [theme_pack.py](firmware/tools/theme_pack.py); its ZIPs
+  use STORE (the ESP32 has no inflate library).
+- **Themes affect built-in screens only.** JSON packages, including the
+  user's edited `temps.json`, are not recoloured or resized. Names in
+  `theme.json` may be UTF-8; theme assets are validated on install.
+- **Boot splash:** an active theme's `boot.bmp` replaces the old gradient
+  splash; `boot_ms` defaults to 5000. Without a theme the old splash is
+  used.
+- **Original 6×8 pixel font.** The horizontally squeezed Public Pixel
+  8×8 glyphs were visibly crooked. `display_draw_text_6x8()` now uses the
+  real original 5×7 glyphs in a 6×8 cell: Adafruit/TFT_eSPI GLCD ASCII
+  table plus the original project's CYR/LAT glyphs and UTF-8 mapping.
+  Widths remain `n*6*size-size`, so existing facepack/terminal/temps
+  layouts stay compatible. The native 8×8 Public Pixel font is still
+  used by the large built-in text that was drawn with it.
+- **Asset upgrades preserve edited faces.** Face JSONs are seeded only
+  when missing; an existing installed `temps.json` is not overwritten
+  by an asset-version update. The full-frame display buffer remains
+  disabled (band rendering; `full_frame=false`) to keep heap for JSON
+  parsing and theme assets.
+- Verified on the actual device after OTA: v0.13.0 booted, `/api/faces`
+  returned all 8 packages, a test theme installed/listed/applied, two
+  themes coexisted, switching back to the built-in theme and deleting
+  worked, and the active theme survived a reboot. Test themes were then
+  deleted, leaving the device on the built-in theme.
+
+## What was in v0.12.3 (2026-12-26)
 
 What's fixed in 0.12.3:
 
@@ -528,15 +568,15 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
   `demo-home`; its fields: `temp`, `hum`, `state`. `GET /api/apps/data` gives away
   list of fields and remaining TTL, `POST /api/apps/data` - accepts values.
 
-### How to update to v0.12.3 (OTA, without cable)
+### How to update to v0.13.0 (OTA, without cable)
 
 1. Open `http://<IP>/` clock (v0.5.0 or v0.4.0).
 2. In “Settings → Firmware” select
-   [`dist/pomodoro-0.12.3-ota.bin`](dist/pomodoro-0.12.3-ota.bin)
-   (1,401,424 bytes) and click “Update”.
-3. After rebooting, the version should become `0.12.3`; HTML and the
-   built-in JSON packages, including the new “PC Temperatures”, are
-   updated automatically. Settings and installed packages are preserved.
+   [`dist/pomodoro-0.13.0-ota.bin`](dist/pomodoro-0.13.0-ota.bin)
+   (1,425,904 bytes) and click “Update”.
+3. After rebooting, the version should become `0.13.0`; HTML is updated
+   automatically. Existing installed JSON packages (including an edited
+   `temps.json`) are preserved. Settings and themes are preserved too.
 4. Open the page again → **Weather** tab → “Weather settings” → enter
    city, click “Find”, select the result. Switches °C/°F and
    “Rain warnings” are saved immediately.
@@ -547,13 +587,13 @@ on the screen as `FOCUS - CODE`. The rest of 0.4: progress ring,
 
 | File | Destination |
 |---|---|
-| [`dist/pomodoro-0.12.3-ota.bin`](dist/pomodoro-0.12.3-ota.bin) | app image for OTA (1,401,424 bytes) |
-| [`dist/pomodoro-0.12.3-factory.bin`](dist/pomodoro-0.12.3-factory.bin) | full image for flashing cable with 0x0 (1,466,960 bytes) |
+| [`dist/pomodoro-0.13.0-ota.bin`](dist/pomodoro-0.13.0-ota.bin) | app image for OTA (1,425,904 bytes) |
+| [`dist/pomodoro-0.13.0-factory.bin`](dist/pomodoro-0.13.0-factory.bin) | full image for flashing cable with 0x0 (1,491,440 bytes) |
 | [`dist/SHA256SUMS.txt`](dist/SHA256SUMS.txt) | SHA-256 of all images in `dist/` |
 
-SHA-256 OTA v0.12.3: `c333bd2290414ab7edbf104a70c3d942662438f1013647f9c0b8f7a4351eb2b5`
+SHA-256 OTA v0.13.0: `6a270d002c726364e1f3c89215c1955e7b42102189c0bdc1229d01bc49b3f476`
 
-`dist/` also contains images v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
+`dist/` also contains images v0.12.3, v0.12.2, v0.12.1, v0.12.0 (do not flash), v0.11.0, v0.10.0, v0.9.3, v0.9.2 (REVOKED), v0.9.1, v0.9.0, v0.8.0, v0.7.1 (do not flash), v0.7.0, v0.6.0, v0.5.11, v0.5.10, v0.5.9, v0.5.8, v0.5.7, v0.5.6, v0.5.5, v0.5.4, v0.5.3, v0.5.2, v0.5.1, v0.5.0, v0.4.0, v0.3.0 and v0.2.1 for rollback.
 
 ## Safety images (do not delete)
 

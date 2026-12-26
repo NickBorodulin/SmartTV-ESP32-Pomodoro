@@ -1,13 +1,55 @@
 [English](README.md) | [Русский](README.ru.md)
 
-# SmartTV ESP32 Pomodoro — firmware guide (v0.12.3)
+# SmartTV ESP32 Pomodoro — firmware guide (v0.13.0)
 
 Custom firmware for **GeekMagic SmallTV Pro** (classic ESP32, 8 MB flash,
 ST7789V 240×240 display, T9 touch controller). Project license: **GPL-3.0**
 (`../LICENSE`), because the Pomodoro logic and pixel sprites are ported from
 `davicorrea0/smalltv-pomodoro`.
 
-## What's fixed in 0.12.3 (2026-12-26)
+## What's new in 0.13.0 (2026-12-26)
+
+- New `theme.c/.h`: install/list/apply/delete themes under
+  `/storage/themes/<id>/`. `theme.json` is validated with jsmn (format 1,
+  id, name, optional `boot_ms`, `colors`, `font.sizes`, exact image map).
+  A ZIP is read in streaming mode from the fixed upload path and **only
+  STORE entries** are accepted (no inflate library on the ESP32); the
+  Python `theme_pack.py` now writes STORE ZIPs.
+- Theme assets: static `boot.bmp` 240x240 24-bit is drawn in display bands
+  before network init; five 32x32 24-bit carousel icons are converted to
+  RGB565 with a 1-bit transparency mask (`#FF00FF` = transparent). Icons
+  are loaded into BSS only while a theme is active. Without an active
+  theme the original `WIN95_*` icon arrays and gradient splash remain.
+- `theme_color()` replaces the old `COL_*` constants in `main.c`; a
+  theme can set `bg`, `text`, `muted`, `accent`, `card`, `line` and
+  optional semantic colours. `bg`/`text`/`muted` also feed the Pomo and
+  weather palettes unless explicitly overridden. `theme_font_size()`
+  applies `clock`, `date`, `title`, `label`, `value`, `hint` roles to
+  the built-in screens. JSON packages keep their explicit colours/sizes;
+  `temps.json` is never restyled by a theme.
+- `settings`: new NVS `themeid` field (`g_settings.theme_id[24]`).
+  `/api/themes` returns installed themes + active id;
+  `/api/theme-install` streams the raw ZIP; `/api/theme-apply`,
+  `/api/theme-delete` manage the active theme. The Settings HTML card
+  lists the built-in theme and installed themes with Apply/Delete,
+  uploads a ZIP, and reloads the list.
+- `storage.c`: face JSON seeding now skips files that already exist, so
+  an asset-version bump cannot overwrite the user's edited `temps.json`.
+  Missing faces are still seeded.
+- **Original 6x8 font**: `font6x8.h` + `pixel6x8_map.h` replace the
+  horizontally squeezed Public Pixel 8x8 fallback. Glyphs are real 5x7
+  (column-major, bit 0 top) in a 6x8 cell from the Adafruit/TFT_eSPI
+  GLCD ASCII/CP437 table plus the original project's CYR/LAT glyphs and
+  UTF-8 mapping. `display_draw_text_6x8()` uses 5 columns per glyph;
+  width remains `n*6*size-size`. The native 8x8 Public Pixel path for
+  large built-in text is unchanged.
+- Memory stays safe: `full_frame=false` remains (band renderer); theme
+  BSS adds ~11 KB for the five decoded icons. OTA to v0.13.0 showed
+  ~93–96 KB free heap. Tested: 8 faces listed, theme ZIP installed,
+  listed, applied, two themes stored, default applied, both deleted,
+  active theme persisted over reboot.
+
+## What was fixed in 0.12.3 (2026-12-26)
 
 - v0.12.0–v0.12.2 suffered a memory regression. `facepack_list()` and
   `facepack_install_json()` allocate a temporary `facepack_t` plus the

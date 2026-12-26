@@ -1,6 +1,7 @@
 #include "display.h"
 #include "board.h"
 #include "font8x8.h"
+#include "font6x8.h"
 
 #include <string.h>
 
@@ -333,38 +334,31 @@ int display_text_width_6x8(const char *text, int scale)
     if (!text || scale < 1) return 0;
     int n = 0;
     const unsigned char *p = (const unsigned char *)text;
-    while (*p) { utf8_next(&p); ++n; }
+    while (*p) {
+        if (utf8ToCp437(&p)) ++n;
+    }
     return n ? n * 6 * scale - scale : 0;
 }
 
-/* Facepacks from the original gallery use a 6x8 glyph cell; scale our 8x8
- * glyph horizontally to six columns (OR of the covering source columns). */
+/* Original SmallTV Pomodoro 6x8 glyph cell: 5x7 glyph + one blank column,
+ * bit 0 is the top row. See font6x8.h for the source/license of the data. */
 void display_draw_text_6x8(int x, int y, const char *text, int scale, uint16_t color565)
 {
     if (!text || scale < 1) return;
     int cx = x;
     const unsigned char *p = (const unsigned char *)text;
     while (*p) {
-        uint32_t cp = utf8_next(&p);
-        if (cp < 0x20) cp = '?';
-        const font8x8_glyph_t *g = font8x8_find((uint16_t)cp);
-        if (!g) g = font8x8_find('?');
-        for (int ry = 0; ry < 8; ++ry) {
-            uint8_t bits = g->rows[ry];
-            int py = y + ry * scale;
-            if (py + scale <= s_band_y || py >= s_band_y + DISPLAY_BAND_HEIGHT) continue;
-            uint8_t nb = 0;
-            for (int rx = 0; rx < 6; ++rx) {
-                int lo = rx * 8 / 6;
-                int hi = (rx + 1) * 8 / 6;
-                for (int sx = lo; sx < hi; ++sx) {
-                    if (bits & (1u << sx)) { nb |= (uint8_t)(1u << rx); break; }
-                }
-            }
-            for (int rx = 0; rx < 6; ++rx) {
-                if (!(nb & (1u << rx))) continue;
-                int px = cx + rx * scale;
-                display_fill_rect(px, py, scale, scale, color565);
+        const uint16_t code = utf8ToCp437(&p);
+        if (!code) continue;
+        const uint8_t *g = font6x8_glyph(code);
+        if (!g) continue;
+        for (int col = 0; col < 5; ++col) {
+            const uint8_t bits = g[col];
+            for (int row = 0; row < 8; ++row) {
+                if (!(bits & (1u << row))) continue;
+                const int py = y + row * scale;
+                if (py + scale <= s_band_y || py >= s_band_y + DISPLAY_BAND_HEIGHT) continue;
+                display_fill_rect(cx + col * scale, py, scale, scale, color565);
             }
         }
         cx += 6 * scale;

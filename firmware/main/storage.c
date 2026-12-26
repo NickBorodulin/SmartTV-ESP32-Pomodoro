@@ -13,7 +13,7 @@ static const char *TAG = "storage";
 static bool s_ok;
 
 #define STORAGE_PARTITION_LABEL "spiffs"
-#define STORAGE_ASSET_VERSION "0.12.3"
+#define STORAGE_ASSET_VERSION "0.13.0"
 #define STORAGE_VERSION_PATH STORAGE_MOUNT_POINT "/assets.version"
 
 static bool path_exists(const char *path)
@@ -95,6 +95,10 @@ static void seed_assets(void)
         char path[128];
         snprintf(path, sizeof(path), "%s/%s.json", STORAGE_FACES_DIR,
                  bootstrap_faces[i].name);
+        /* Faces are user-editable (temps.json in particular).  Never replace
+         * an existing installed copy during an asset update; seed only a
+         * missing fallback. */
+        if (path_exists(path)) continue;
         if (!write_file(path, bootstrap_faces[i].json, bootstrap_faces[i].len)) {
             ESP_LOGE(TAG, "could not seed %s", path);
             ok = false;

@@ -1702,5 +1702,101 @@
   "pt": "A tela do dispositivo é trocada.",
   "es": "La pantalla del dispositivo cambia.",
   "it": "Lo schermo del dispositivo viene cambiato."
+ },
+ "Встроенная тема": {
+  "en": "Built-in theme",
+  "de": "Integriertes Thema",
+  "fr": "Thème intégré",
+  "pt": "Tema integrado",
+  "es": "Tema incorporado",
+  "it": "Tema integrato"
+ },
+ "Загружаю тему…": {
+  "en": "Loading theme...",
+  "de": "Thema wird geladen...",
+  "fr": "Chargement du thème...",
+  "pt": "Carregando tema...",
+  "es": "Cargando tema...",
+  "it": "Caricamento tema..."
+ },
+ "Применить": {
+  "en": "Apply",
+  "de": "Bewerben",
+  "fr": "Postuler",
+  "pt": "Aplicar",
+  "es": "Aplicar",
+  "it": "Applicare"
+ },
+ "Применяю…": {
+  "en": "I use...",
+  "de": "Ich verwende...",
+  "fr": "J'utilise...",
+  "pt": "eu uso...",
+  "es": "Yo uso...",
+  "it": "Io uso..."
+ },
+ "Сначала выбери файл theme.zip.": {
+  "en": "First select the theme.zip file.",
+  "de": "Wählen Sie zunächst die Datei theme.zip aus.",
+  "fr": "Sélectionnez d’abord le fichier theme.zip.",
+  "pt": "Primeiro selecione o arquivo theme.zip.",
+  "es": "Primero seleccione el archivo theme.zip.",
+  "it": "Per prima cosa seleziona il file theme.zip."
+ },
+ "Тема меняет цвета и размеры встроенных экранов, заставку и пять иконок карусели. JSON-пакеты, включая temps.json, тема не меняет. Загрузи готовый theme.zip, собранный программой theme_pack.py.": {
+  "en": "The theme changes the colors and sizes of the built-in screens, splash screen and five carousel icons. JSON packages, including temps.json, are not changed by the theme. Download the finished theme.zip compiled by theme_pack.py.",
+  "de": "Das Thema ändert die Farben und Größen der integrierten Bildschirme, des Begrüßungsbildschirms und der fünf Karussellsymbole. JSON-Pakete, einschließlich temps.json, werden durch das Theme nicht verändert. Laden Sie die fertige theme.zip herunter, die von theme_pack.py kompiliert wurde.",
+  "fr": "Le thème modifie les couleurs et les tailles des écrans intégrés, de l'écran de démarrage et des cinq icônes de carrousel. Les packages JSON, y compris temps.json, ne sont pas modifiés par le thème. Téléchargez le theme.zip fini compilé par theme_pack.py.",
+  "pt": "O tema altera as cores e tamanhos das telas integradas, tela inicial e cinco ícones de carrossel. Pacotes JSON, incluindo temps.json, não são alterados pelo tema. Baixe o theme.zip finalizado compilado por theme_pack.py.",
+  "es": "El tema cambia los colores y tamaños de las pantallas integradas, la pantalla de presentación y los cinco íconos del carrusel. El tema no modifica los paquetes JSON, incluido temps.json. Descargue el theme.zip terminado compilado por theme_pack.py.",
+  "it": "Il tema modifica i colori e le dimensioni degli schermi integrati, della schermata iniziale e delle cinque icone del carosello. I pacchetti JSON, incluso temps.json, non vengono modificati dal tema. Scarica il theme.zip finito compilato da theme_pack.py."
+ },
+ "Тема применена.": {
+  "en": "The theme has been applied.",
+  "de": "Das Thema wurde übernommen.",
+  "fr": "Le thème a été appliqué.",
+  "pt": "O tema foi aplicado.",
+  "es": "El tema ha sido aplicado.",
+  "it": "Il tema è stato applicato."
+ },
+ "Тема удалена.": {
+  "en": "Topic deleted.",
+  "de": "Thema gelöscht.",
+  "fr": "Sujet supprimé.",
+  "pt": "Tópico excluído.",
+  "es": "Tema eliminado.",
+  "it": "Argomento eliminato."
+ },
+ "Темы": {
+  "en": "Topics",
+  "de": "Themen",
+  "fr": "Sujets",
+  "pt": "Tópicos",
+  "es": "Temas",
+  "it": "Argomenti"
+ },
+ "Удалить тему": {
+  "en": "Delete topic",
+  "de": "Thema löschen",
+  "fr": "Supprimer le sujet",
+  "pt": "Excluir tópico",
+  "es": "Eliminar tema",
+  "it": "Elimina argomento"
+ },
+ "Установить тему": {
+  "en": "Install theme",
+  "de": "Theme installieren",
+  "fr": "Installer le thème",
+  "pt": "Instalar tema",
+  "es": "Instalar tema",
+  "it": "Installa il tema"
+ },
+ "— активна": {
+  "en": "— active",
+  "de": "– aktiv",
+  "fr": "— actif",
+  "pt": "- ativo",
+  "es": "— activo",
+  "it": "– attivo"
  }
 }

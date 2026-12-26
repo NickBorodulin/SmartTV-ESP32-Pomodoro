@@ -15,5 +15,6 @@ idf_component_register(
         "i18n.c"
         "flip_face.c"
         "assets_bootstrap.cpp"
+        "theme.c"
     INCLUDE_DIRS "."
 )
